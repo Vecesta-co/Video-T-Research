@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+
+name: Feature request
+description: Propose a capability or improvement for Video-T-Research.
+title: "[feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check docs/PLAN.md first. Proposals that preserve the local-first,
+        evidence-first principles are easiest to accept.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What research workflow is painful today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the smallest useful version of the feature.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - ingestion
+        - transcription
+        - visual / OCR
+        - retrieval
+        - answering / reports
+        - web UI
+        - CLI / developer experience
+        - documentation
+        - other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Project principles
+      options:
+        - label: This can work fully offline with local models or no model.
+        - label: This does not add telemetry or unconditional network calls.
+        - label: This does not require copying code from a reference project.

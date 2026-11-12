@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+
+"""Credential storage, fallback permissions, and log-redaction tests."""
+
+from __future__ import annotations
+
+import logging
+import os
+import stat
+from pathlib import Path
+
+import pytest
+from keyring.errors import KeyringError
+
+from video_t_research.keys import (
+    KeyStore,
+    mask_secret,
+    redact_secrets,
+)
+from video_t_research.logging import (
+    add_null_handler_for_tests,
+    clear_registered_secrets,
+    redact_text,
+    register_secret,
+)
+
+TEST_SECRET = "sk-test-1234567890abcdef"  # noqa: S105 - fake credential for tests
+
+
+class BrokenKeyring:
+    """Keyring backend that is unavailable, forcing the file fallback."""
+
+    def get_password(self, service_name: str, username: str) -> str | None:
+        raise KeyringError("unavailable")
+
+    def set_password(self, service_name: str, username: str, password: str) -> None:
+        raise KeyringError("unavailable")
+
+    def delete_password(self, service_name: str, username: str) -> None:
+        raise KeyringError("unavailable")
+
+
+def test_keyring_round_trip(tmp_path: Path) -> None:
+    store = KeyStore(tmp_path / "keys.json")
+
+    store.set("OpenAI", f"  {TEST_SECRET}  ")
+
+    assert store.get("openai") == TEST_SECRET
+    assert not (tmp_path / "keys.json").exists()
+
+    store.delete("openai")
+
+    assert store.get("openai") is None
+
+
+def test_environment_wins_over_keyring(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = KeyStore(tmp_path / "keys.json")
+    store.set("deepseek", "keyring-key")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "environment-key")
+
+    assert store.get("deepseek") == "environment-key"
+
+
+def test_file_fallback_is_owner_only(tmp_path: Path) -> None:
+    fallback = tmp_path / "keys.json"
+    store = KeyStore(fallback, backend=BrokenKeyring())
+
+    store.set("gemini", TEST_SECRET)
+
+    assert store.get("gemini") == TEST_SECRET
+    payload = fallback.read_text(encoding="utf-8")
+    assert TEST_SECRET in payload
+    if os.name == "posix":
+        assert stat.S_IMODE(fallback.stat().st_mode) == 0o600
+
+
+def test_delete_clears_keyring_and_fallback(tmp_path: Path) -> None:
+    fallback = tmp_path / "keys.json"
+    fallback.write_text('{"nvidia": "old-key"}\n', encoding="utf-8")
+    store = KeyStore(fallback)
+
+    store.delete("nvidia")
+
+    assert store.get("nvidia") is None
+    assert "old-key" not in fallback.read_text(encoding="utf-8")
+
+
+def test_empty_key_deletes_existing_value(tmp_path: Path) -> None:
+    store = KeyStore(tmp_path / "keys.json")
+    store.set("custom", "value")
+
+    store.set("custom", "   ")
+
+    assert store.get("custom") is None
+
+
+def test_redact_helpers_never_reveal_the_full_key() -> None:
+    redacted = redact_secrets(f"failed with {TEST_SECRET}", [TEST_SECRET])
+
+    assert TEST_SECRET not in redacted
+    assert "[redacted]" in redacted
+    assert TEST_SECRET not in mask_secret(TEST_SECRET)
+    assert mask_secret("short") == "•••••"
+
+
+def test_log_filter_redacts_registered_and_key_shaped_secrets() -> None:
+    clear_registered_secrets()
+    records = add_null_handler_for_tests()
+    try:
+        register_secret(TEST_SECRET)
+        logger = logging.getLogger("video_t_research.tests.redaction")
+        logger.warning("provider rejected %s", TEST_SECRET)
+        logger.warning("Authorization: Bearer abcdefghijklmnopqrstuvwxyz")
+
+        rendered = "\n".join(record.getMessage() for record in records)
+        assert TEST_SECRET not in rendered
+        assert "abcdefghijklmnopqrstuvwxyz" not in rendered
+        assert "[redacted]" in rendered
+        assert "[redacted]" in redact_text(f"api_key={TEST_SECRET}")
+    finally:
+        clear_registered_secrets()

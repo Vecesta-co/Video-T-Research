@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+
+cff-version: 1.2.0
+message: "If you use Video-T-Research in academic work, please cite this software."
+title: "Video-T-Research"
+abstract: >-
+  A local-first, evidence-first research workspace for video. It ingests local
+  recordings, builds timestamped transcript and visual evidence, and supports
+  grounded answers and reports whose claims link back to the source moment.
+type: software
+authors:
+  - given-names: Vansh
+    family-names: Dhawan
+    affiliation: "Vecesta.co"
+version: "0.1.0"
+date-released: "2026-11-10"
+license: Apache-2.0
+repository-code: "https://github.com/vanshdhawan/Video-T-Research"
+url: "https://vecesta.co"
+keywords:
+  - video research
+  - local-first
+  - retrieval-augmented generation
+  - transcription
+  - video understanding
+  - citations

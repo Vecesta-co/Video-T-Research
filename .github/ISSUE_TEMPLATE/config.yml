@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/vanshdhawan/Video-T-Research/security/advisories/new
+    about: Please report vulnerabilities privately. Do not open a public issue.
+  - name: Questions and ideas
+    url: https://github.com/vanshdhawan/Video-T-Research/discussions
+    about: Use discussions for open-ended questions and design conversations.

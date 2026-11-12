@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+#
+# Hardware profiles for Video-T-Research. Model tags were verified against the
+# Ollama library on 2026-11-10 (see docs/PROVIDERS.md). Frame budgets scale with
+# available memory so static talks still get evidence without exhausting disk.
+
+schema_version: 1
+
+recommendation:
+  nvidia_vram_gb:
+    max: 24
+    pro: 12
+    standard: 6
+  apple_unified_gb:
+    max: 48
+    pro: 24
+    standard: 16
+  system_ram_gb:
+    pro: 48
+    standard: 24
+    lite: 12
+
+profiles:
+  lite:
+    label: Lite
+    context_tokens: 8192
+    stage_workers: 1
+    vision_workers: 1
+    frames_per_minute: 1
+    max_frames: 120
+    vision_batch_images: 1
+    swap_models: true
+    stt_model: tiny
+    vision_model: qwen3-vl:2b
+    reasoning_model: qwen3:1.7b
+    embedding_model: nomic-embed-text
+
+  standard:
+    label: Standard
+    context_tokens: 16384
+    stage_workers: 2
+    vision_workers: 2
+    frames_per_minute: 2
+    max_frames: 300
+    vision_batch_images: 2
+    swap_models: false
+    stt_model: base
+    vision_model: qwen3-vl:4b
+    reasoning_model: qwen3:4b
+    embedding_model: nomic-embed-text
+
+  pro:
+    label: Pro
+    context_tokens: 32768
+    stage_workers: 3
+    vision_workers: 3
+    frames_per_minute: 4
+    max_frames: 600
+    vision_batch_images: 3
+    swap_models: false
+    stt_model: small
+    vision_model: qwen3-vl:8b
+    reasoning_model: qwen3:8b
+    embedding_model: nomic-embed-text
+
+  max:
+    label: Max
+    context_tokens: 65536
+    stage_workers: 4
+    vision_workers: 4
+    frames_per_minute: 6
+    max_frames: 1200
+    vision_batch_images: 4
+    swap_models: false
+    stt_model: medium
+    vision_model: qwen3-vl:30b
+    reasoning_model: qwen3:32b
+    embedding_model: nomic-embed-text

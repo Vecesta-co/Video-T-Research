@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+#
+# Local compose setup. The image builds and serves the bundled web app. Set
+# VTR_OFFLINE=false to reach a host Ollama or a cloud provider from inside the
+# container; localhost inside the container is not the host.
+
+services:
+  app:
+    build:
+      context: .
+    image: video-t-research:dev
+    ports:
+      - "127.0.0.1:8765:8765"
+    environment:
+      VTR_DATA_DIR: /app/data
+      VTR_RUNS_DIR: /app/runs
+      VTR_HOST: 0.0.0.0
+      VTR_PORT: "8765"
+      VTR_OFFLINE: ${VTR_OFFLINE:-false}
+      VTR_PROFILE: ${VTR_PROFILE:-auto}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+    volumes:
+      - ./data:/app/data
+      - ./runs:/app/runs

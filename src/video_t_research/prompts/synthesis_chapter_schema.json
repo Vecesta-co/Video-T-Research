@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: Apache-2.0 | Copyright 2026 Vansh Dhawan (Vecesta.co)",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "summary": { "type": "string" },
+    "key_points": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "quotes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "moment_id": { "type": "string" }
+        },
+        "required": ["text", "moment_id"]
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "moment_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": ["text", "moment_ids", "confidence"]
+      }
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "description": { "type": "string" },
+          "moment_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["name", "type", "description", "moment_ids"]
+      }
+    },
+    "numbers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "type": "string" },
+          "unit": { "type": "string" },
+          "moment_id": { "type": "string" }
+        },
+        "required": ["label", "value", "unit", "moment_id"]
+      }
+    },
+    "action_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "moment_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["text", "moment_ids"]
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "moment_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["text", "moment_ids"]
+      }
+    },
+    "faq": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": { "type": "string" },
+          "answer": { "type": "string" },
+          "moment_ids": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        },
+        "required": ["question", "answer", "moment_ids"]
+      }
+    }
+  },
+  "required": ["title", "summary", "key_points", "quotes", "claims"],
+  "additionalProperties": false
+}

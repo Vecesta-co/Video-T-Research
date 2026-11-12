@@ -1,0 +1,117 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 Vansh Dhawan (Vecesta.co) */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  .dark {
+    color-scheme: dark;
+    --background: 7 11 18;
+    --surface: 13 19 30;
+    --surface-raised: 22 31 46;
+    --line: 38 51 70;
+    --text: 232 239 248;
+    --muted: 148 163 184;
+    --accent: 94 234 212;
+    --accent-hover: 153 246 228;
+    --accent-soft: 18 52 50;
+    --accent-contrast: 5 20 19;
+    --danger: 248 113 113;
+    --warning: 251 191 36;
+  }
+
+  html:not(.dark) {
+    color-scheme: light;
+    --background: 247 249 248;
+    --surface: 255 255 255;
+    --surface-raised: 239 244 243;
+    --line: 210 221 218;
+    --text: 16 30 28;
+    --muted: 79 99 95;
+    --accent: 15 118 110;
+    --accent-hover: 17 94 89;
+    --accent-soft: 204 251 241;
+    --accent-contrast: 248 250 249;
+    --danger: 185 28 28;
+    --warning: 180 83 9;
+  }
+
+  * {
+    @apply border-line;
+  }
+
+  html {
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply m-0 min-w-[320px] bg-background font-sans text-text antialiased;
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.28);
+    color: rgb(var(--text));
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--accent));
+    outline-offset: 2px;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button {
+    filter: grayscale(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .app-background {
+    position: relative;
+    background-color: rgb(var(--background));
+    background-image:
+      radial-gradient(ellipse 70% 40% at 18% -8%, rgb(var(--accent) / 0.11), transparent 65%),
+      radial-gradient(ellipse 50% 35% at 100% 0%, rgb(var(--accent) / 0.05), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  .app-background::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.35;
+    background-image: linear-gradient(rgb(var(--line) / 0.16) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / 0.16) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, black, transparent 75%);
+  }
+
+  .toast {
+    animation: toast-in 180ms ease-out;
+  }
+}

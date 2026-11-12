@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.gitignore
+.env
+.env.*
+data
+runs
+web/node_modules
+web/dist
+docs
+tests
+
+# Keep runtime directories empty inside the image.
+!data/.gitkeep
+!runs/.gitkeep

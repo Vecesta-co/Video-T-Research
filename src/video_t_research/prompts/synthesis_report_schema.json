@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "SPDX-License-Identifier: Apache-2.0 | Copyright 2026 Vansh Dhawan (Vecesta.co)",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "tldr": { "type": "string" },
+    "executive_summary": { "type": "string" },
+    "key_takeaways": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "glossary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "term": { "type": "string" },
+          "definition": { "type": "string" }
+        },
+        "required": ["term", "definition"]
+      }
+    },
+    "mind_map": { "type": "string" }
+  },
+  "required": ["title", "tldr", "executive_summary", "key_takeaways", "glossary", "mind_map"],
+  "additionalProperties": false
+}

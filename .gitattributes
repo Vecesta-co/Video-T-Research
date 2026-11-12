@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Vansh Dhawan (Vecesta.co)
+
+* text=auto eol=lf
+
+*.py text diff=python
+*.pyi text diff=python
+*.toml text
+*.yml text
+*.yaml text
+*.json text
+*.md text
+*.cff text
+Makefile text
+Dockerfile text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.mp4 binary
+*.mkv binary
+*.mov binary
+*.wav binary
+*.flac binary
+*.onnx binary
+*.pt binary
+*.pth binary
+*.gguf binary
+*.safetensors binary
+
+uv.lock linguist-generated=true
+web/package-lock.json linguist-generated=true
+web/dist/** linguist-vendored=true
