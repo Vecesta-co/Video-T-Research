@@ -18,7 +18,8 @@ from typing import Any
 
 import httpx
 
-from video_t_research.errors import ProviderError, ProviderUnavailable
+from video_t_research.errors import OfflineModeError, ProviderError, ProviderUnavailable
+from video_t_research.logging import redact_text
 from video_t_research.models import Message
 from video_t_research.netguard import build_http_client, response_json
 from video_t_research.providers.base import ImageInput
@@ -55,7 +56,7 @@ class OllamaProvider:
     def _handle_error(self, response: httpx.Response) -> None:
         if response.status_code < 400:
             return
-        detail = response.text[:400].strip()
+        detail = redact_text(response.text[:400].strip())
         if response.status_code == 404:
             raise ProviderUnavailable(
                 f"Ollama model or endpoint not found ({self.model}).",
@@ -212,13 +213,22 @@ class OllamaProvider:
 
 
 def list_installed_models(
-    base_url: str = "http://127.0.0.1:11434", timeout: float = 2.0
+    base_url: str = "http://127.0.0.1:11434",
+    timeout: float = 2.0,
+    *,
+    settings: AppSettings | None = None,
 ) -> list[str]:
-    """Return installed Ollama model names, or an empty list when unreachable."""
+    """Return installed Ollama model names, or an empty list when unreachable.
+
+    When ``settings`` is supplied the request goes through the offline guard, so
+    a user-configured remote Ollama host cannot be contacted in offline mode.
+    """
+    effective = settings or AppSettings()
     try:
-        response = httpx.get(f"{base_url.rstrip('/')}/api/tags", timeout=timeout)
-        response.raise_for_status()
-    except httpx.HTTPError:
+        with build_http_client(effective, timeout=timeout) as client:
+            response = client.get(f"{base_url.rstrip('/')}/api/tags")
+            response.raise_for_status()
+    except (httpx.HTTPError, OfflineModeError):
         return []
     payload = response.json()
     models = payload.get("models") if isinstance(payload, dict) else None

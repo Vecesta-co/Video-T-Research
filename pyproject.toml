@@ -42,6 +42,7 @@ dependencies = [
 stt = ["faster-whisper>=1.1"]
 vectors = ["sqlite-vec>=0.1.6"]
 gpu = ["pynvml>=11.5"]
+pdf = ["fpdf2>=2.8"]
 
 [project.urls]
 Homepage = "https://vecesta.co"
@@ -153,6 +154,7 @@ module = [
   "pynvml.*",
   "sqlite_vec.*",
   "yt_dlp.*",
+  "fpdf.*",
 ]
 ignore_missing_imports = true
 

@@ -429,9 +429,14 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
               {formatDuration(duration)}
             </span>
             <span aria-hidden="true">·</span>
-            <span>{script?.moments.length ?? 0} Moments</span>
+            <span>
+              {script?.moments.length ?? 0}{" "}
+              {(script?.moments.length ?? 0) === 1 ? "Moment" : "Moments"}
+            </span>
             <span aria-hidden="true">·</span>
-            <span>{chapters.length} chapters</span>
+            <span>
+              {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
+            </span>
             <span aria-hidden="true">·</span>
             <span>{formatBytes(job.size_bytes)}</span>
             {script?.language ? (

@@ -20,6 +20,8 @@ from typing import Any, Protocol
 import keyring
 from keyring.errors import KeyringError
 
+from video_t_research.logging import register_secret
+
 SERVICE_NAME = "video-t-research"
 FALLBACK_FILENAME = "keys.json"
 
@@ -66,6 +68,7 @@ class KeyStore:
         env_name = PROVIDER_ENV_KEYS.get(normalised, f"VTR_{normalised.upper()}_API_KEY")
         from_env = os.environ.get(env_name)
         if from_env:
+            register_secret(from_env)
             return from_env
 
         try:
@@ -73,9 +76,12 @@ class KeyStore:
         except (KeyringError, OSError, RuntimeError, ValueError):
             stored = None
         if stored:
+            register_secret(stored)
             return stored
 
-        return self._read_fallback().get(normalised)
+        fallback = self._read_fallback().get(normalised)
+        register_secret(fallback)
+        return fallback
 
     def set(self, provider: str, value: str) -> None:
         """Store a key in the keyring, falling back to the 0600 file."""

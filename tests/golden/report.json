@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "generator": "Video-T-Research",
+  "report": {
+    "schema_version": 1,
+    "job_id": "job-fixture",
+    "title": "Quarterly Briefing",
+    "tldr": "Revenue grew while three supply-chain risks remain.",
+    "executive_summary": "The briefing covers growth and the risks that need attention.",
+    "chapters": [
+      {
+        "title": "Growth",
+        "t_start": 0.0,
+        "t_end": 61.25,
+        "summary": "Revenue reached a new high.",
+        "key_points": [
+          "Revenue grew 42 percent."
+        ],
+        "quotes": [
+          {
+            "text": "Revenue grew 42 percent.",
+            "moment_id": "m_000002"
+          }
+        ],
+        "frames": [
+          "frames/m_000002_0.jpg"
+        ]
+      },
+      {
+        "title": "Risks",
+        "t_start": 61.25,
+        "t_end": 120.0,
+        "summary": "Three risks remain.",
+        "key_points": [
+          "Supply chain risk is unresolved."
+        ],
+        "quotes": [
+          {
+            "text": "Three risks remain.",
+            "moment_id": "m_000003"
+          }
+        ],
+        "frames": []
+      }
+    ],
+    "key_takeaways": [
+      "Growth is strong.",
+      "Risk work continues."
+    ],
+    "claims": [
+      {
+        "text": "Revenue grew 42 percent.",
+        "moment_ids": [
+          "m_000002"
+        ],
+        "confidence": 0.9
+      }
+    ],
+    "entities": [
+      {
+        "name": "Northwind",
+        "type": "project",
+        "description": "The project discussed in the briefing.",
+        "moment_ids": [
+          "m_000001",
+          "m_000002"
+        ]
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Moment",
+        "definition": "A citable slice of evidence."
+      }
+    ],
+    "timeline": [
+      {
+        "label": "Revenue update",
+        "t_start": 24.5,
+        "t_end": 61.25,
+        "description": "The growth number is presented."
+      }
+    ],
+    "numbers_and_stats": [
+      {
+        "label": "Revenue growth",
+        "value": "42",
+        "unit": "%",
+        "moment_id": "m_000002"
+      }
+    ],
+    "action_items": [
+      {
+        "text": "Review the supply-chain plan.",
+        "moment_ids": [
+          "m_000003"
+        ]
+      }
+    ],
+    "open_questions": [
+      {
+        "text": "Who owns the third risk?",
+        "moment_ids": [
+          "m_000003"
+        ]
+      }
+    ],
+    "faq": [
+      {
+        "question": "How fast did revenue grow?",
+        "answer": "It grew 42 percent.",
+        "moment_ids": [
+          "m_000002"
+        ]
+      }
+    ],
+    "mind_map": "# Quarterly Briefing\n## Growth\n- Revenue\n## Risks\n- Supply chain",
+    "chart_data": {
+      "salience_by_time": [],
+      "chapter_durations": [],
+      "entity_frequency": [],
+      "content_type_mix": []
+    }
+  },
+  "script": {
+    "schema_version": 1,
+    "job_id": "job-fixture",
+    "source_name": "briefing.mp4",
+    "duration": 120.0,
+    "language": "en",
+    "moments": [
+      {
+        "moment_id": "m_000001",
+        "t_start": 0.0,
+        "t_end": 24.5,
+        "transcript": "Welcome to the quarterly briefing.",
+        "frames": [
+          "frames/m_000001_0.jpg"
+        ],
+        "vision": {
+          "description": "A title slide",
+          "on_screen_text": "Quarterly briefing",
+          "content_type": "slide",
+          "entities": [
+            "Northwind"
+          ],
+          "numbers": []
+        }
+      },
+      {
+        "moment_id": "m_000002",
+        "t_start": 24.5,
+        "t_end": 61.25,
+        "transcript": "Revenue grew 42 percent across the Northwind project.",
+        "frames": [
+          "frames/m_000002_0.jpg"
+        ],
+        "vision": {
+          "description": "A revenue chart",
+          "on_screen_text": "",
+          "content_type": "chart",
+          "entities": [
+            "Northwind"
+          ],
+          "numbers": [
+            "42"
+          ]
+        }
+      },
+      {
+        "moment_id": "m_000003",
+        "t_start": 61.25,
+        "t_end": 120.0,
+        "transcript": "Three risks remain in the supply chain.",
+        "frames": [
+          "frames/m_000003_0.jpg"
+        ],
+        "vision": null
+      }
+    ]
+  }
+}

@@ -240,6 +240,7 @@ permissions.
 | M2 — Evidence | Moments, vision JSON, entities, FTS5/vectors, hybrid search | Complete |
 | M3 — Research | Hierarchical report, citation validation, QA, FastAPI, all screens | Complete |
 | M4 — Polish | Playwright, bundled UI, provider docs, hardware doctor, packaging | Complete |
+| M5 — Release | CLI export/run/serve, seven export formats, security audit, CI matrix, Docker, release docs | Complete |
 
 ## 12. Next (v0.2 candidates)
 
@@ -247,7 +248,6 @@ permissions.
 - Speaker diarization and per-speaker evidence filters.
 - Optional visual embedding search (scene/frame vectors) alongside text.
 - Collections that span multiple videos and cross-video synthesis.
-- Export formats (Markdown, HTML, PDF) with a stable citation appendix.
 - Larger automated corpus tests and profiling for very long recordings.
 
 ## 13. Risks and open questions

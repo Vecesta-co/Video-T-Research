@@ -39,9 +39,14 @@ def is_loopback_host(host: str | None) -> bool:
 
 
 def is_public_ip(value: str) -> bool:
-    """Return whether an IP is globally routable (not private/link-local/etc.)."""
+    """Return whether an IP is globally routable.
+
+    ``is_global`` is required because the narrower flags miss shared address
+    space (100.64.0.0/10), benchmarking ranges (198.18.0.0/15), and other
+    special-use blocks that ``is_private`` still reports as public.
+    """
     address = ipaddress.ip_address(value)
-    return not (
+    return address.is_global and not (
         address.is_private
         or address.is_loopback
         or address.is_link_local

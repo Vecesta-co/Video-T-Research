@@ -1,5 +1,7 @@
 # Video-T-Research
 
+![Video-T-Research workspace](docs/screenshots/hero.png)
+
 **Local-first, evidence-first research for video.**
 
 Video-T-Research turns lectures, interviews, screen recordings, and talks into a
@@ -8,22 +10,93 @@ builds timestamped Moments, describes what is on screen, and produces a cited
 research report. Ask a question and every answer points back to the exact video
 moment and frame that support it.
 
-Media, transcripts, frames, indexes, and reports stay on your machine. Cloud
-models are optional per task, never the default. There is no telemetry.
+Media, transcripts, frames, indexes, reports, and exports stay on your machine.
+Cloud models are optional per task, never the default. There is no telemetry.
 
-Built by [Vansh Dhawan](https://vecesta.co) / [Vecesta.co](https://vecesta.co).
+Built by [Vansh Dhawan](https://vecesta.co) at [Vecesta.co](https://vecesta.co).
+
+## 60-second quickstart
+
+You need Python 3.11+, [uv](https://docs.astral.sh/uv/), and ffmpeg/ffprobe on
+`PATH`. This path uses deterministic fake providers, so it needs no Ollama and no
+network:
+
+```bash
+git clone https://github.com/OWNER/Video-T-Research.git
+cd Video-T-Research
+uv sync --all-groups
+VTR_FAKE_PROVIDERS=1 uv run vtr run samples/sample.mp4 --out exports/demo
+```
+
+That command runs ingest, ffprobe, audio, frames, transcription, Moments, vision,
+synthesis, indexing, and every core export. You should see a finished report and
+a list of files under `exports/demo/`.
+
+On PowerShell:
+
+```powershell
+$env:VTR_FAKE_PROVIDERS = "1"
+uv run vtr run samples/sample.mp4 --out exports/demo
+```
+
+Open the local workspace:
+
+```bash
+uv run vtr serve
+# http://127.0.0.1:8765
+```
+
+For a real local run, install the speech extra and pull the profile models:
+
+```bash
+uv sync --extra stt
+uv run vtr doctor
+uv run vtr models pull --profile standard
+uv run vtr run samples/sample.mp4 --profile standard --out exports/real
+```
+
+`doctor` recommends a profile from your hardware and prints the exact model
+commands. It still produces useful output when Ollama is missing. The real-model
+checklist is `uv run python scripts/smoke_real.py`.
+
+## Why this exists
+
+Most video "summarizers" return a paragraph you have to trust. Video-T-Research
+returns evidence you can check: a transcript with word timings, 20–60 second
+Moments that never split a sentence, frames with validated visual descriptions,
+and citations that resolve back to a timestamp. If a claim cannot be tied to a
+Moment, it is removed before the report is written.
+
+It is also local-first by construction. The default pipeline is faster-whisper
+plus Ollama on loopback, the offline guard blocks every non-loopback provider
+request, and the web app ships with its fonts and assets. There is no account,
+hosted service, analytics, crash reporting, or update ping.
+
+## Screenshots
+
+| Workspace | Processing |
+| --- | --- |
+| ![Report and evidence](docs/screenshots/workspace.png) | ![Live stage progress](docs/screenshots/processing.png) |
+
+| Library | Settings |
+| --- | --- |
+| ![Job library](docs/screenshots/library.png) | ![Model slots](docs/screenshots/settings.png) |
+
+Screenshots are captured with Playwright against the bundled app and the
+deterministic sample fixture.
 
 ## What works today
 
-- **Ingest:** local uploads, streaming/resumable upload API, and public
-  `http(s)` URLs through yt-dlp. ffprobe metadata, 16 kHz mono audio, silence-aware
-  chunks, scene detection, dHash frame deduplication, and profile-aware frame
-  budgets.
+- **Ingest:** local uploads, streaming/resumable upload API, public `http(s)`
+  URLs through yt-dlp, and folder runs that continue past a failed video.
+  ffprobe metadata, 16 kHz mono audio, silence-aware chunks, scene detection,
+  dHash frame deduplication, and profile-aware frame budgets.
 - **Evidence:** faster-whisper word timestamps with overlap merging and a
   hallucination guard; 20–60 second Moments that never split sentences; up to
   three frames per Moment.
-- **Vision:** Ollama, Gemini, OpenAI-compatible, or deterministic fake providers
-  describe frames and read on-screen text into validated JSON.
+- **Vision:** Ollama, Gemini, OpenAI-compatible, NVIDIA, DeepSeek, LM Studio,
+  llama.cpp, vLLM, or deterministic fakes describe frames and read on-screen text
+  into validated JSON.
 - **Research:** hierarchical map-reduce synthesis, embedding-based chapters,
   validated quotes and claims, a full `ResearchDoc`, charts, glossary, timeline,
   FAQ, and Markmap mind map.
@@ -32,59 +105,73 @@ Built by [Vansh Dhawan](https://vecesta.co) / [Vecesta.co](https://vecesta.co).
   `[mm:ss]` citations and source frames.
 - **Jobs:** resumable and cancellable stage machine, content-hash cache, SSE
   progress and ETA, bounded concurrency, and per-workspace conversation memory.
+- **Exports:** Markdown with an images folder, self-contained interactive HTML,
+  JSON, an Obsidian vault, SRT, VTT, and optional PDF.
 - **Interfaces:** CLI, FastAPI server on loopback, and a dark-first responsive
   React workspace with Home, Processing, Workspace, Library, and Settings.
 - **Bundled app:** `make build` builds the Vite app, copies it into the Python
   package, and produces a wheel/sdist that serves the UI with `vtr serve`.
 
-## Requirements
+## Export formats
 
-- Python **3.11+**
-- [uv](https://docs.astral.sh/uv/) for Python dependencies
-- Node.js **20+** and npm for the web app
-- ffmpeg and ffprobe on `PATH`, or discoverable in a standard Windows install
-- Ollama for the default local models
-- GNU Make is optional; every target has a direct command equivalent
-
-The speech extra is optional but required for real transcription:
-
-```bash
-uv sync --all-groups
-uv sync --extra stt        # faster-whisper
-# uv sync --extra vectors  # optional sqlite-vec acceleration
-# uv sync --extra gpu      # optional NVIDIA memory detection
-npm --prefix web install
-```
-
-## Quickstart
+| Format | What you get |
+| --- | --- |
+| `markdown` | `report.md` plus an `images/` folder with copied evidence frames |
+| `html` | One self-contained file: inline CSS/JS, embedded thumbnails, click-to-seek against a relative video path |
+| `json` | Both validated models verbatim (`ResearchDoc` + `VideoScript`) for your own tooling |
+| `obsidian` | A vault folder with one note per chapter, an entity index, and wikilinks |
+| `srt` / `vtt` | Timestamped subtitles rendered from Moment boundaries |
+| `pdf` | A printable report; requires `uv sync --extra pdf` (`fpdf2`) |
 
 ```bash
-uv run vtr doctor
-uv run vtr models pull --profile standard
-uv run vtr serve
+uv run vtr export <job_id> --format html --out exports/my-video
+uv run vtr export <job_id> --format all   # core formats, not PDF
+uv run vtr export <job_id> --format pdf
 ```
 
-`doctor` checks ffmpeg, ffprobe, yt-dlp, Ollama, installed models, GPU memory, and
-the recommended hardware profile. It still produces useful output when Ollama is
-missing. `models pull` runs the exact `ollama pull` commands for the chosen
-profile. `serve` binds to `127.0.0.1:8765` and opens the local web app.
+`run --out <dir>` exports each completed job automatically. A folder run writes
+`<dir>/<video-slug>/` per video and exits non-zero if any video failed, while
+still finishing the rest.
 
-Try the included 42-second synthetic fixture without a model server:
+HTML export never phones home: thumbnails are data URIs and the video is a
+relative path. Report text is escaped and inline JSON is escaped for a script
+context.
 
-```bash
-# Deterministic providers for a smoke run (no network, no model downloads).
-VTR_FAKE_PROVIDERS=1 uv run vtr run samples/sample.mp4
+## Hardware profiles
 
-VTR_FAKE_PROVIDERS=1 uv run vtr list
-VTR_FAKE_PROVIDERS=1 uv run vtr ask <job_id> "What did revenue do?"
+`auto` detects NVIDIA VRAM, Apple unified memory, and system RAM. You can force a
+profile with `--profile` or `VTR_PROFILE`.
+
+| Profile | Best for | Speech | Vision | Reasoning | Frames/min | Max frames |
+| --- | --- | --- | --- | --- | ---: | ---: |
+| `lite` | 8–12 GB RAM, CPU-only | `tiny` | `qwen3-vl:2b` | `qwen3:1.7b` | 1 | 120 |
+| `standard` | 16–24 GB RAM or 6–8 GB VRAM | `base` | `qwen3-vl:4b` | `qwen3:4b` | 2 | 300 |
+| `pro` | 32–48 GB RAM or 12–16 GB VRAM | `small` | `qwen3-vl:8b` | `qwen3:8b` | 4 | 600 |
+| `max` | 24 GB+ VRAM or 48 GB+ unified memory | `medium` | `qwen3-vl:30b` | `qwen3:32b` | 6 | 1200 |
+
+`lite` unloads models between stages to keep a small machine responsive. See
+[docs/MODELS.md](docs/MODELS.md) for download sizes, overrides, and tuning.
+
+## Providers
+
+Four independent slots: `stt`, `vision`, `reasoning`, `embedding`. The default is
+fully local:
+
+```text
+stt        faster-whisper (profile-sized model)
+vision     Ollama qwen3-vl (profile-sized)
+reasoning  Ollama qwen3 (profile-sized)
+embedding  Ollama nomic-embed-text
 ```
 
-On PowerShell:
+Cloud and local-server adapters are available for OpenAI, Gemini, NVIDIA NIM,
+DeepSeek, LM Studio, llama.cpp, vLLM, and any OpenAI-compatible endpoint. An
+explicit provider or model always wins over the profile default. Cloud access
+requires `VTR_OFFLINE=false` and a key. Keys live in the OS keyring when
+available, never in job artifacts or logs.
 
-```powershell
-$env:VTR_FAKE_PROVIDERS = "1"
-uv run vtr run samples/sample.mp4
-```
+See [docs/PROVIDERS.md](docs/PROVIDERS.md) for base URLs, defaults, capabilities,
+and setup commands.
 
 ## CLI
 
@@ -93,11 +180,12 @@ uv run vtr run samples/sample.mp4
 | `vtr doctor [--json] [--profile PROFILE]` | Check tools, hardware, Ollama, models, and pull commands |
 | `vtr models pull [--profile PROFILE]` | Pull the profile's Ollama models |
 | `vtr ingest <file>` | Ingest, probe, extract audio, and sample frames |
-| `vtr run <file-or-job> [--until STAGE]` | Run or resume the full pipeline |
-| `vtr ask <job_id> "question" [--stream] [--workspace ID]` | Grounded answer with citations |
-| `vtr list [--status STATUS]` | Recent jobs |
-| `vtr show <job_id>` | Job metadata and artifacts |
-| `vtr cancel <job_id>` | Request cancellation; keep completed artifacts |
+| `vtr run <file\|url\|folder\|job> [--profile P] [--until STAGE] [--out DIR]` | Run or resume the pipeline, optionally exporting |
+| `vtr export <job> [--format F] [--out DIR]` | Write Markdown, HTML, JSON, Obsidian, SRT, VTT, or PDF |
+| `vtr ask <job> "question" [--stream] [--workspace ID]` | Grounded answer with citations |
+| `vtr jobs list [--limit N] [--status STATUS]` | Recent jobs |
+| `vtr show <job>` | Job metadata and artifacts |
+| `vtr cancel <job>` | Request cancellation; keep completed artifacts |
 | `vtr serve [--host HOST] [--port PORT] [--no-open]` | Local web app and API |
 
 Stages run in this order:
@@ -112,10 +200,7 @@ transcription and probe results.
 
 ## Web app
 
-```bash
-uv run vtr serve
-# http://127.0.0.1:8765
-```
+`uv run vtr serve` binds to `127.0.0.1:8765` and opens the workspace:
 
 - **Home:** upload or URL submission, profile choice, recent research.
 - **Processing:** live stage progress, ETA, warnings, cancel/resume, and logs.
@@ -163,11 +248,6 @@ VTR_EMBEDDING__PROVIDER=ollama
 VTR_EMBEDDING__MODEL=nomic-embed-text
 ```
 
-Cloud providers require an explicit `VTR_OFFLINE=false` and an API key. Keys are
-read from the environment, the OS keyring, or an owner-only fallback file. They
-are never written to job artifacts or logs. See [docs/PROVIDERS.md](docs/PROVIDERS.md)
-for every adapter, default model, base URL, capability, and setup command.
-
 Useful environment variables:
 
 | Variable | Meaning |
@@ -183,49 +263,57 @@ Useful environment variables:
 | `VTR_REASONING__PROVIDER` / `_MODEL` | Text/reporting slot |
 | `VTR_EMBEDDING__PROVIDER` / `_MODEL` | Vector slot |
 
-## Local-first guarantees
+## Privacy promise
 
 - **No telemetry, ever.** No analytics, crash reporting, or update pings.
-- **No hidden network calls.** Every provider HTTP client goes through the
-  offline guard. In offline mode, non-loopback requests fail before bytes leave.
+- **No hidden network calls.** Every provider HTTP client and `doctor` go through
+  the offline guard. In offline mode, non-loopback requests fail before bytes
+  leave.
 - **Cloud is opt-in.** The default pipeline uses faster-whisper and Ollama only.
-- **Secrets stay secret.** Keys are redacted and excluded from the catalog,
-  artifacts, and logs.
+- **Secrets stay secret.** Keys are redacted, excluded from artifacts, and
+  stripped from the yt-dlp subprocess environment.
 - **Evidence is inspectable.** Every job has plain JSON artifacts plus the source
   media, transcript, frames, Script, and report under `data/jobs/<job_id>/`.
-- **URLs are constrained.** Only `http(s)` without credentials; private and
-  special-use addresses are rejected unless explicitly allow-listed.
+- **URLs are constrained.** Only `http(s)` without credentials; private,
+  loopback, link-local, and special-use addresses are rejected unless explicitly
+  allow-listed.
+- **The local API is locked down.** CORS and `Origin` checks allow loopback only;
+  interactive API docs are disabled.
 
-## Data layout
+The full statement, including exactly what a cloud slot receives, is in
+[docs/PRIVACY.md](docs/PRIVACY.md).
 
-```text
-data/
-  catalog.db                 # SQLite WAL catalog, events, FTS5, embeddings, chat
-  uploads/                   # Staged uploads
-  models/faster-whisper/     # Speech model cache
-  jobs/<job_id>/
-    source.*                 # Local media copy
-    metadata.json            # ffprobe metadata
-    audio/                   # 16 kHz mono chunks + manifest
-    scenes.json              # Scene boundaries
-    frames/                  # JPEG frames, max 1024 px
-    frames.json              # Frame manifest
-    transcript.json          # Merged transcript with word timings
-    script.json              # Validated VideoScript and Moments
-    report.json              # Validated ResearchDoc
-  runs/                      # QA history and workspace memory
-```
+## How it compares
 
-The SQLite catalog is the source of truth for job state, events, search, entities,
-and chat. FTS5 is primary; a LIKE-based fallback keeps search usable on SQLite
-builds without FTS5. Vectors are stored as float32 BLOBs with optional sqlite-vec
-cosine acceleration and a NumPy fallback.
+| | Video-T-Research | Hosted video summarizers | Manual notes |
+| --- | --- | --- | --- |
+| Media leaves your machine | Only if you opt into a cloud slot | Yes, by default | No |
+| Citations to a timestamp | Yes, validated against Moments | Usually timestamps, not validated | You write them |
+| Runs offline | Yes, after models are installed | No | Yes |
+| Cost | Your hardware | Subscription | Your time |
+| Export ownership | Markdown/HTML/JSON/Obsidian/SRT/VTT/PDF | Usually a share link | Whatever you write |
+| Setup effort | Medium (Python, ffmpeg, Ollama) | Low | Low |
+| Accuracy on dense slides | Depends on the vision model you choose | Provider-controlled | High, if you keep up |
+
+It is not a replacement for watching a video when nuance matters. It is a way to
+find the exact minute and frame that does.
+
+## Roadmap
+
+- Cloud speech providers and speaker diarization.
+- Cross-video collections and comparative reports.
+- Broader export targets and a stable export plugin hook.
+- Optional visual embedding search.
+- A signed desktop build.
+
+Planned work is tracked in [docs/TODO.md](docs/TODO.md). Shipped scope and
+milestones are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Development
 
 ```bash
 make setup
-make test          # pytest
+make test          # pytest with the 80% coverage gate
 make lint          # ruff, ruff format --check, mypy, tsc
 make build         # Vite build -> package webdist -> wheel + sdist
 make clean
@@ -244,6 +332,16 @@ uv run python scripts/bundle_ui.py
 uv build
 ```
 
+The test suite includes golden-file export tests, property tests for time
+alignment and chunk merging, media fuzz tests, provider failure injection, a
+short soak harness, and security regressions for SSRF, path traversal, subprocess
+environments, log redaction, CORS, and offline mode. The full two-hour soak is
+opt-in:
+
+```bash
+uv run python scripts/soak.py --seconds 7200
+```
+
 Browser smoke tests use deterministic fake providers and an isolated data folder:
 
 ```bash
@@ -253,6 +351,19 @@ npm --prefix web run test:e2e
 They exercise upload, ingest, transcription, Moments, vision, synthesis, report
 rendering, evidence search, streamed chat, mind map, library, settings, and the
 theme toggle at desktop and mobile sizes.
+
+## Docker
+
+```bash
+docker compose up --build
+# http://127.0.0.1:8765
+```
+
+The image installs ffmpeg, builds the SPA, runs as a non-root user, and keeps
+models and runtime data on mounted volumes. Compose publishes the port on
+loopback only. For host Ollama, keep `OLLAMA_HOST=http://host.docker.internal:11434`
+and set `VTR_OFFLINE=false` inside the container. For GPU, install the NVIDIA
+Container Toolkit and grant the service a GPU; the image itself is CPU-first.
 
 ## Repository layout
 
@@ -266,26 +377,30 @@ src/video_t_research/
   prompts/      Packaged prompts and JSON schemas
   synthesis.py  Hierarchical report synthesis and validation
   qa.py         Hybrid retrieval, citations, streamed answers
+  export.py     Markdown, HTML, JSON, Obsidian, SRT, VTT, PDF
   settings.py   Layered pydantic-settings configuration
 web/            Vite + React + TypeScript + Tailwind app
-tests/          Unit and integration tests
+tests/          Unit, integration, fuzz, and golden-file tests
 samples/        Deterministic 42-second fixture
-scripts/        Fixture generation and UI bundling
-docs/           Plan, architecture, providers, credits
+scripts/        Fixture generation, UI bundling, soak, licence report, real smoke
+docs/           Architecture, providers, models, privacy, plan, audit, credits
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the component overview and
-[docs/PLAN.md](docs/PLAN.md) for scope and milestones.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the component overview,
+[docs/MODELS.md](docs/MODELS.md) for profiles, and [docs/TODO.md](docs/TODO.md)
+for the audit and launch checklist.
 
 ## Security
 
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
-Please do not open a public issue for a security report.
+Please do not open a public issue for a security report. The v0.1 hostile audit
+and its fixes are documented in [docs/TODO.md](docs/TODO.md).
 
 ## License
 
 Apache-2.0. Copyright 2026 Vansh Dhawan (Vecesta.co). See [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+[NOTICE](NOTICE). Third-party licences are listed in
+[docs/THIRD_PARTY.md](docs/THIRD_PARTY.md).
 
 ## Citation
 
@@ -295,3 +410,7 @@ If you reference the project academically, use [CITATION.cff](CITATION.cff).
 
 Design inspiration is documented in [docs/CREDITS.md](docs/CREDITS.md). Ideas
 only; no code has been copied from those projects.
+
+---
+
+Built by [Vansh Dhawan](https://vecesta.co) at [Vecesta.co](https://vecesta.co).

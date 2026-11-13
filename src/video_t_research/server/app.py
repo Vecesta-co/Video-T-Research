@@ -14,6 +14,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,6 +33,7 @@ DEV_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:5173",
 ]
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -47,6 +49,22 @@ SECURITY_HEADERS = {
         "connect-src 'self'"
     ),
 }
+
+
+def is_allowed_origin(origin: str) -> bool:
+    """Return whether a browser Origin is a loopback app or dev server.
+
+    The API has no authentication because it is loopback-only, so a hostile web
+    page must not be able to drive it. Same-origin requests are accepted on any
+    local port; everything else is rejected before routing.
+    """
+    if not origin:
+        return False
+    parts = urlsplit(origin)
+    if parts.scheme not in {"http", "https"}:
+        return False
+    hostname = (parts.hostname or "").lower()
+    return hostname in _LOOPBACK_HOSTS
 
 
 def create_app(settings: AppSettings | None = None) -> FastAPI:
@@ -70,9 +88,9 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         title="Video-T-Research",
         version=__version__,
         description="Local-first, evidence-first research workspace for video.",
-        docs_url="/api/docs",
+        docs_url=None,
         redoc_url=None,
-        openapi_url="/api/openapi.json",
+        openapi_url=None,
         lifespan=lifespan,
     )
     app.state.settings = resolved
@@ -97,6 +115,19 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
         for name, value in SECURITY_HEADERS.items():
             response.headers.setdefault(name, value)
         return response
+
+    @app.middleware("http")
+    async def reject_foreign_origins(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        origin = request.headers.get("origin")
+        if origin is not None and not is_allowed_origin(origin):
+            return JSONResponse(
+                status_code=403,
+                content={"error": "Cross-origin requests are not allowed."},
+            )
+        return await call_next(request)
 
     @app.exception_handler(VideoTResearchError)
     async def domain_error(_request: Request, exc: VideoTResearchError) -> JSONResponse:

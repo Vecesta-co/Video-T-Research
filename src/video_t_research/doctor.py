@@ -22,7 +22,7 @@ from typing import Literal
 import httpx
 
 from video_t_research import __version__
-from video_t_research.errors import ProviderUnavailable
+from video_t_research.errors import OfflineModeError, ProviderUnavailable
 from video_t_research.hardware import (
     HardwareInfo,
     ResolvedProfile,
@@ -30,6 +30,7 @@ from video_t_research.hardware import (
     load_profiles,
     resolve_profile,
 )
+from video_t_research.netguard import build_http_client
 from video_t_research.providers.ollama import (
     list_installed_models,
     ollama_unreachable_hint,
@@ -126,13 +127,15 @@ def _yt_dlp_version() -> str | None:
         return None
 
 
-def _ollama_reachable(base_url: str) -> tuple[bool, list[str]]:
+def _ollama_reachable(settings: AppSettings, base_url: str) -> tuple[bool, list[str]]:
+    """Check Ollama through the offline guard, never with a bare HTTP call."""
     try:
-        response = httpx.get(f"{base_url.rstrip('/')}/api/tags", timeout=2.0)
-        response.raise_for_status()
-    except httpx.HTTPError:
+        with build_http_client(settings, timeout=2.0) as client:
+            response = client.get(f"{base_url.rstrip('/')}/api/tags")
+            response.raise_for_status()
+    except (httpx.HTTPError, OfflineModeError):
         return False, []
-    return True, list_installed_models(base_url)
+    return True, list_installed_models(base_url, settings=settings)
 
 
 def _model_present(model: str, installed: list[str]) -> bool:
@@ -200,7 +203,7 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
 
     ollama_path = _find_ollama()
     ollama_url = base_url_for(settings, "ollama") or "http://127.0.0.1:11434"
-    reachable, installed = _ollama_reachable(ollama_url)
+    reachable, installed = _ollama_reachable(settings, ollama_url)
     if reachable:
         checks.append(
             Check(

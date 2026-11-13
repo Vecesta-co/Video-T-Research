@@ -10,6 +10,7 @@ from an argument list with no shell, no user config, and no playlist expansion.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -47,6 +48,17 @@ MEDIA_SUFFIXES = {
 MAX_REDIRECTS = 5
 _CHUNK = 1024 * 1024
 _PROGRESS = re.compile(r"\[download\]\s+(\d{1,3}(?:\.\d+)?)%")
+_SENSITIVE_ENV = re.compile(r"(?i)(^VTR_|_API_KEY$|_TOKEN$|_SECRET$|_PASSWORD$)")
+
+
+def _subprocess_env() -> dict[str, str]:
+    """Copy the environment without API keys or app secrets.
+
+    yt-dlp needs PATH and locale, not the user's provider credentials. Passing a
+    scrubbed environment keeps keys out of third-party process memory and out of
+    any child process that echoes its environment.
+    """
+    return {name: value for name, value in os.environ.items() if not _SENSITIVE_ENV.search(name)}
 
 
 @dataclass(frozen=True)
@@ -173,11 +185,12 @@ def _download_with_ytdlp(
     settings: AppSettings,
     progress: ProgressCallback | None,
 ) -> DownloadResult:
-    if settings.offline:
+    hostname = urlsplit(url).hostname
+    if settings.offline and not is_loopback_host(hostname):
         from video_t_research.errors import OfflineModeError
 
-        raise OfflineModeError(urlsplit(url).hostname or "unknown host")
-    if is_loopback_host(urlsplit(url).hostname):
+        raise OfflineModeError(hostname or "unknown host")
+    if is_loopback_host(hostname):
         # check_ingest_url already blocks loopback unless allow-listed.
         emit(progress, "ingest", 0.05, "Downloading from an allow-listed local host")
     command = _ytdlp_command(url, destination_dir)
@@ -190,6 +203,7 @@ def _download_with_ytdlp(
             text=True,
             encoding="utf-8",
             errors="replace",
+            env=_subprocess_env(),
         )
     except FileNotFoundError as exc:
         raise ProviderUnavailable(

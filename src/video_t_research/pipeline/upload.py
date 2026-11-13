@@ -30,6 +30,7 @@ from video_t_research.utils.paths import (
 UPLOAD_STATE = "upload.json"
 PART_FILE = "blob.part"
 MIN_FREE_BYTES = 64 * 1024 * 1024
+MAX_UPLOAD_BYTES = 32 * 1024 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,11 @@ class UploadSession:
         """Create a new staging folder with resumable state."""
         if expected_size is not None and expected_size <= 0:
             raise ConfigurationError("Upload size must be greater than zero.")
+        if expected_size is not None and expected_size > MAX_UPLOAD_BYTES:
+            raise ConfigurationError(
+                f"Upload size exceeds the {MAX_UPLOAD_BYTES // (1024**3)} GiB limit.",
+                hint="Split the media or raise MAX_UPLOAD_BYTES for a trusted local install.",
+            )
         identifier = upload_id or uuid.uuid4().hex
         folder = ensure_dir(root / identifier)
         session = cls(folder, identifier, filename, expected_size)
@@ -130,6 +136,11 @@ class UploadSession:
             return current
         if self.expected_size is not None and current + len(chunk) > self.expected_size:
             raise ConfigurationError("Upload exceeded its declared size.")
+        if current + len(chunk) > MAX_UPLOAD_BYTES:
+            raise ConfigurationError(
+                f"Upload exceeds the {MAX_UPLOAD_BYTES // (1024**3)} GiB limit.",
+                hint="Split the media or raise MAX_UPLOAD_BYTES for a trusted local install.",
+            )
         if free_space_bytes(self.staging_dir) < len(chunk) + MIN_FREE_BYTES:
             raise StorageError(
                 "Not enough free disk space for this upload.",

@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 
 - Cloud speech providers and speaker diarization.
-- Cross-video collections and broader export formats.
+- Cross-video collections and comparative reports.
 - Optional visual embedding search.
+- A signed desktop build.
 
-## [0.1.0] - 2026-11-12
+## [0.1.0] - 2026-11-13
 
 ### Added
 
@@ -39,16 +40,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   workspace history. Binds to loopback and enforces a strict CSP and CORS policy.
 - React workspace with Home, Processing, Workspace, Library, and Settings screens;
   dark/light themes, keyboard navigation, bundled fonts, Recharts, and Markmap.
-- CLI commands for `doctor`, `models pull`, `ingest`, `run`, `ask`, `list`, `show`,
-  `cancel`, and `serve`.
+- CLI commands for `doctor`, `models pull`, `ingest`, `run` (file, URL, folder),
+  `export`, `ask`, `list`, `jobs list`, `show`, `cancel`, and `serve`.
+- Exports: Markdown with an images folder, self-contained interactive HTML with
+  embedded thumbnails and click-to-seek, JSON, an Obsidian vault with chapter
+  notes and entity wikilinks, SRT, VTT, and optional PDF via the `pdf` extra.
 - Hardware profiles, `doctor` diagnostics with exact Ollama pull commands, OS
   keyring storage with an owner-only fallback, offline guard, URL SSRF checks,
   and secret redaction.
 - Deterministic 42-second sample fixture, Playwright full-flow smoke tests for
   desktop and mobile Chromium, and a `make build` target that bundles the SPA into
   the Python wheel/sdist.
-- Provider documentation, current architecture and plan documents, and refreshed
-  README, environment example, and maintainer notes.
+- Property tests for time alignment and chunk merging, media fuzz tests, provider
+  failure injection, an opt-in two-hour soak harness, and security regressions for
+  SSRF, path traversal, subprocess environments, log redaction, CORS, and offline
+  mode.
+- CI matrix across Ubuntu/macOS/Windows and Python 3.11/3.12, lint/type checks, an
+  80% coverage gate on `pipeline`/`providers`/`store`, and a dependency-licence
+  report.
+- Release workflow for wheel/sdist, GitHub release notes, and optional PyPI
+  trusted publishing.
+- `scripts/smoke_real.py` for a user-run real-model pass/fail checklist.
+- Provider documentation, current architecture and plan documents, models,
+  privacy, release notes, audit/launch checklist, and refreshed README.
+
+### Fixed
+
+- URL ingest now rejects shared address space, benchmarking, and other special-use
+  ranges by requiring a globally routable IP.
+- Cross-origin browser requests to the loopback API are rejected, and interactive
+  API docs are disabled so the app never loads Swagger assets from a CDN.
+- Prompt delimiters are escaped in vision and synthesis context so untrusted
+  transcript text cannot close an untrusted block.
+- yt-dlp runs with a scrubbed environment and no API keys or `VTR_*` secrets.
+- Exports reject absolute evidence paths when no job root is available, and
+  uploads are capped at 32 GiB per session.
 
 ### Notes
 

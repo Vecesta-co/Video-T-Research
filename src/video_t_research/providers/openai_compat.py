@@ -18,6 +18,7 @@ from typing import Any
 import httpx
 
 from video_t_research.errors import ConfigurationError, ProviderError, ProviderUnavailable
+from video_t_research.logging import redact_text
 from video_t_research.models import Message
 from video_t_research.netguard import build_http_client, response_json
 from video_t_research.providers.base import ImageInput
@@ -89,7 +90,7 @@ class OpenAICompatProvider:
     def _raise_for_status(self, response: httpx.Response) -> None:
         if response.status_code < 400:
             return
-        detail = response.text[:500].strip()
+        detail = redact_text(response.text[:500].strip())
         if response.status_code in {401, 403}:
             raise ProviderUnavailable(
                 f"{self.preset.label} rejected the API key (HTTP {response.status_code}).",

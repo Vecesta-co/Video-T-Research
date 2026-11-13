@@ -36,7 +36,7 @@ def offline_doctor(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     monkeypatch.setattr(doctor, "version_string", lambda _tool: "test build")
     monkeypatch.setattr(doctor, "_find_ollama", lambda: None)
-    monkeypatch.setattr(doctor, "_ollama_reachable", lambda _url: (False, []))
+    monkeypatch.setattr(doctor, "_ollama_reachable", lambda _settings, _url: (False, []))
 
 
 def test_doctor_is_clear_without_ollama(app_settings: AppSettings, offline_doctor: None) -> None:
@@ -57,7 +57,7 @@ def test_doctor_reports_installed_models(
     monkeypatch.setattr(
         doctor,
         "_ollama_reachable",
-        lambda _url: (
+        lambda _settings, _url: (
             True,
             ["qwen3-vl:2b", "qwen3:1.7b", "nomic-embed-text"],
         ),
@@ -79,7 +79,7 @@ def test_doctor_reports_installed_models(
 def test_doctor_reports_missing_models_with_pull_commands(
     app_settings: AppSettings, monkeypatch: pytest.MonkeyPatch, offline_doctor: None
 ) -> None:
-    monkeypatch.setattr(doctor, "_ollama_reachable", lambda _url: (True, []))
+    monkeypatch.setattr(doctor, "_ollama_reachable", lambda _settings, _url: (True, []))
     monkeypatch.setattr(doctor, "_find_ollama", lambda: "ollama")
 
     report = doctor.run_doctor(app_settings, profile=Profile.PRO)

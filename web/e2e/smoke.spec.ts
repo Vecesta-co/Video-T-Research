@@ -60,7 +60,7 @@ test.describe("Video-T-Research smoke", () => {
     await expect(page.getByRole("heading", { name: "Chapters" })).toBeVisible();
 
     await page.getByRole("tab", { name: /Evidence/ }).click();
-    await expect(page.getByRole("heading", { name: /Moments across/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Moments? across/ })).toBeVisible();
     await page.getByLabel("Search evidence").fill("Revenue");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("heading", { name: /result/ })).toBeVisible();

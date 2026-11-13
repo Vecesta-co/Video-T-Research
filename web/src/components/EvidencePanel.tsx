@@ -345,7 +345,9 @@ export function EvidencePanel({
         <section aria-label="All moments" className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-text">
-              {script.moments.length} Moments across {formatTime(script.duration)}
+              {script.moments.length}{" "}
+              {script.moments.length === 1 ? "Moment" : "Moments"} across{" "}
+              {formatTime(script.duration)}
             </h2>
             <div className="flex gap-1.5">
               <Badge tone="neutral">{script.language?.toUpperCase() ?? "Unknown language"}</Badge>

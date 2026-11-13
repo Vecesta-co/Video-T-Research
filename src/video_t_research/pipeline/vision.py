@@ -24,7 +24,7 @@ from video_t_research.errors import ProviderError
 from video_t_research.models import Moment, MomentVision, VideoScript
 from video_t_research.pipeline.progress import ProgressCallback, ProgressTracker
 from video_t_research.providers.base import ImageInput, VisionProvider
-from video_t_research.utils.text import normalise_whitespace
+from video_t_research.utils.text import normalise_whitespace, untrusted_block
 from video_t_research.utils.timecode import format_timestamp
 
 _IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
@@ -129,7 +129,7 @@ def describe_moment(
         "The transcript is provided only as context; visual claims must come from the frames."
     )
     if moment.transcript:
-        context_prompt += f"\nTranscript excerpt (untrusted data): {moment.transcript[:800]}"
+        context_prompt += "\n" + untrusted_block("transcript", moment.transcript[:800])
 
     images = [_load_image(path) for path in image_paths]
     multi = bool(getattr(provider, "supports_multi_image", False)) and len(images) > 1

@@ -89,6 +89,7 @@ QA citations, and the API only returns citations that resolve to a Moment.
 | `store` | SQLite jobs/events/cache, FTS5, vectors, entities, chat |
 | `synthesis` | Topic chapters, map-reduce report, validation, charts |
 | `qa` | Hybrid retrieval, RRF, answer synthesis, citation validation |
+| `export` | Markdown/HTML/JSON/Obsidian/SRT/VTT/PDF exporters |
 | `server` | FastAPI app, routes, uploads, SSE, background runner |
 | `utils` | ffmpeg discovery, paths, text, timecodes |
 
@@ -171,12 +172,29 @@ GET    /api/jobs/{id}/history
 GET/POST /api/workspaces              GET /api/workspaces/{id}/history
 ```
 
-CORS is limited to the local Vite origins. Security headers include a strict CSP,
-frame denial, MIME sniffing protection, and a no-referrer policy. The SPA is
-served from the bundled `webdist` package directory, or `web/dist` in a source
-checkout.
+CORS is limited to loopback origins, and a request-level `Origin` check rejects
+foreign browser origins before routing. Interactive API docs and the OpenAPI
+endpoint are disabled. Security headers include a strict CSP, frame denial, MIME
+sniffing protection, and a no-referrer policy. The SPA is served from the bundled
+`webdist` package directory, or `web/dist` in a source checkout.
 
-## 9. UI
+## 9. Exports
+
+`export.py` consumes only the validated `ResearchDoc` and `VideoScript`. Each
+exporter is pure with respect to the catalog:
+
+- Markdown writes `report.md` and copies evidence frames into `images/`.
+- HTML writes one file with inline CSS/JS, data-URI thumbnails, escaped report
+  text, script-safe JSON, and click-to-seek buttons against a relative video path.
+- JSON writes both models verbatim.
+- Obsidian writes one note per chapter plus entity notes and wikilinks.
+- SRT/VTT render Moment boundaries; PDF uses the optional `fpdf2` extra.
+
+Evidence paths resolve under the job directory. Absolute paths are rejected when
+no job root is supplied, filenames are sanitised, and remote/data references are
+never copied.
+
+## 10. UI
 
 Development commands:
 
@@ -192,22 +210,27 @@ renders `report.chart_data`; Markmap renders the report's Markdown mind map.
 Playwright runs against the built app and a real local API using fake providers,
 an isolated `.e2e-data` folder, and desktop plus mobile Chromium profiles.
 
-## 10. Security invariants
+## 11. Security invariants
 
 - Loopback binding by default; non-loopback requires an explicit flag/config.
 - Offline mode rejects every non-loopback provider request before transmission.
 - URL ingest accepts only `http(s)` without credentials and blocks special-use
-  destinations unless allow-listed.
-- Keys are never logged, stored in artifacts, or returned unmasked.
+  destinations (including shared address space) unless allow-listed.
+- Keys are never logged, stored in artifacts, or returned unmasked; the yt-dlp
+  child process receives a scrubbed environment.
 - Downloader and model output are untrusted: argument lists, path containment,
-  Pydantic validation, and citation checks apply.
+  escaped prompt delimiters, Pydantic validation, and citation checks apply.
+- Uploads are size-capped and exports reject evidence paths outside the job root.
 - No telemetry or background update traffic.
 
-## 11. Quality gates
+## 12. Quality gates
 
 - `ruff check` and `ruff format --check`.
 - `mypy --strict` on `src/`.
 - `pytest` offline by default, with deterministic fake providers.
+- Coverage gate of 80% on `pipeline`, `providers`, and `store`.
+- CI matrix: Ubuntu/macOS/Windows × Python 3.11/3.12, lint/type checks on one
+  job, and a dependency-licence report artifact.
 - `tsc --noEmit` and `vite build`.
 - Playwright smoke against the built SPA and local API.
 - `make build` produces a wheel/sdist containing the bundled UI and sample.

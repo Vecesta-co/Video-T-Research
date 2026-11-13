@@ -19,16 +19,26 @@ import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from video_t_research import __version__
 from video_t_research.doctor import pull_profile_models, report_json, run_doctor
 from video_t_research.errors import JobError, VideoTResearchError
+from video_t_research.export import (
+    CORE_FORMATS,
+    FORMATS,
+    export_research,
+    slugify,
+)
 from video_t_research.hardware import resolve_profile
 from video_t_research.logging import configure_logging
+from video_t_research.models import ResearchDoc, VideoScript
 from video_t_research.pipeline.orchestrator import (
     create_job_for_file,
+    create_job_for_url,
     run_job,
 )
+from video_t_research.pipeline.url import MEDIA_SUFFIXES
 from video_t_research.providers.registry import (
     build_embeddings,
     build_llm,
@@ -41,6 +51,7 @@ from video_t_research.settings import (
     load_settings,
 )
 from video_t_research.store.jobs import STAGES, JobRecord, JobStore
+from video_t_research.utils.paths import read_json
 from video_t_research.utils.timecode import format_timestamp
 
 PROGRAM_NAME = "Video-T-Research"
@@ -113,7 +124,10 @@ def build_parser() -> argparse.ArgumentParser:
         "run",
         help="run or resume the full pipeline for a file or job",
     )
-    run.add_argument("target", help="path to a video file, or an existing job ID")
+    run.add_argument(
+        "target",
+        help="video file, folder of videos, public http(s) URL, or existing job ID",
+    )
     run.add_argument(
         "--until",
         choices=STAGES,
@@ -126,7 +140,45 @@ def build_parser() -> argparse.ArgumentParser:
         default="auto",
         help="hardware profile for a newly created job (default: auto)",
     )
+    run.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="export every completed job into this directory",
+    )
     run.add_argument("--json", action="store_true", help="print machine-readable JSON")
+
+    export = subparsers.add_parser(
+        "export",
+        help="export a finished report as Markdown, HTML, JSON, Obsidian, SRT, VTT, or PDF",
+    )
+    export.add_argument("job_id", help="job ID to export")
+    export.add_argument(
+        "--format",
+        dest="export_format",
+        choices=[*FORMATS, "all"],
+        default="all",
+        help="output format (default: all, which writes Markdown, HTML, JSON, Obsidian, SRT, VTT)",
+    )
+    export.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="output directory (default: exports/<job_id>)",
+    )
+    export.add_argument("--json", action="store_true", help="print machine-readable JSON")
+
+    jobs = subparsers.add_parser("jobs", help="inspect jobs")
+    jobs_sub = jobs.add_subparsers(dest="jobs_command", metavar="action")
+    jobs_list = jobs_sub.add_parser("list", help="list recent jobs")
+    jobs_list.add_argument("--limit", type=int, default=20, help="maximum rows (default: 20)")
+    jobs_list.add_argument(
+        "--status",
+        choices=["queued", "running", "paused", "cancelling", "cancelled", "failed", "done"],
+        default=None,
+        help="filter by job status",
+    )
+    jobs_list.add_argument("--json", action="store_true", help="print machine-readable JSON")
 
     ask = subparsers.add_parser("ask", help="ask a grounded question about a job")
     ask.add_argument("job_id", help="job ID to search")
@@ -214,6 +266,15 @@ def _dispatch(args: argparse.Namespace, settings: AppSettings) -> int:
     if args.command == "ask":
         return _command_ask(args, settings)
 
+    if args.command == "export":
+        return _command_export(args, settings)
+
+    if args.command == "jobs":
+        if args.jobs_command != "list":
+            print("Use `jobs list` to inspect recent jobs.")
+            return 0
+        return _command_list(args, settings)
+
     if args.command == "list":
         return _command_list(args, settings)
 
@@ -253,8 +314,22 @@ def _command_ingest(args: argparse.Namespace, settings: AppSettings) -> int:
 
 def _command_run(args: argparse.Namespace, settings: AppSettings) -> int:
     store = JobStore(settings.catalog_path)
-    target = Path(args.target).expanduser()
-    if target.is_file():
+    target_text = str(args.target)
+    target = Path(target_text).expanduser()
+    out_dir = Path(args.out).expanduser() if args.out is not None else None
+
+    if target.is_dir():
+        return _run_folder(args, settings, store, target, out_dir)
+
+    if _is_url(target_text):
+        job = create_job_for_url(
+            settings,
+            target_text,
+            profile=args.profile,
+            store=store,
+        )
+        print(f"Job {job.job_id} queued for {job.source_name}")
+    elif target.is_file():
         job = create_job_for_file(
             settings,
             target,
@@ -263,16 +338,138 @@ def _command_run(args: argparse.Namespace, settings: AppSettings) -> int:
         )
         print(f"Job {job.job_id} queued for {job.source_name}")
     else:
-        job = store.require_job(args.target)
+        job = store.require_job(target_text)
+
     result = _run_with_progress(settings, store, job.job_id, until=args.until)
+    exported: list[str] = []
+    if out_dir is not None and result.status == "done":
+        exported = _export_job_to(settings, result, out_dir, "all")
     if args.json:
-        print(json.dumps(result.to_dict(), indent=2))
-    else:
-        _print_job_summary(result)
-        report_path = settings.jobs_dir / result.job_id / "report.json"
-        if report_path.is_file():
-            print(f"Report: {report_path}")
+        payload = {**result.to_dict(), "exports": exported}
+        print(json.dumps(payload, indent=2))
+        return 0 if result.status in {"done", "paused"} else 1
+    _print_job_summary(result)
+    report_path = settings.jobs_dir / result.job_id / "report.json"
+    if report_path.is_file():
+        print(f"Report: {report_path}")
+    for path in exported:
+        print(f"Export: {path}")
     return 0 if result.status in {"done", "paused"} else 1
+
+
+def _run_folder(
+    args: argparse.Namespace,
+    settings: AppSettings,
+    store: JobStore,
+    folder: Path,
+    out_dir: Path | None,
+) -> int:
+    """Process every video in a folder, continuing after individual failures."""
+    videos = sorted(
+        path
+        for path in folder.rglob("*")
+        if path.is_file() and path.suffix.lower() in MEDIA_SUFFIXES
+    )
+    if not videos:
+        raise JobError(
+            f"No supported video files found in {folder}.",
+            hint=f"Supported extensions: {', '.join(sorted(MEDIA_SUFFIXES))}",
+        )
+    if out_dir is not None:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    failures: list[tuple[Path, str]] = []
+    completed: list[str] = []
+    for index, video in enumerate(videos, start=1):
+        print(f"[{index}/{len(videos)}] {video}", file=sys.stderr)
+        try:
+            job = create_job_for_file(settings, video, profile=args.profile, store=store)
+            result = _run_with_progress(settings, store, job.job_id, until=args.until)
+            if result.status not in {"done", "paused"}:
+                failures.append((video, result.error or f"job ended as {result.status}"))
+                continue
+            completed.append(result.job_id)
+            if out_dir is not None and result.status == "done":
+                destination = out_dir / slugify(video.stem, fallback=video.stem)
+                _export_job_to(settings, result, destination, "all")
+        except VideoTResearchError as exc:
+            failures.append((video, exc.message))
+        except Exception as exc:  # keep processing the rest of the folder
+            failures.append((video, f"{type(exc).__name__}: {exc}"))
+    print(f"Processed {len(completed)} of {len(videos)} video(s).")
+    if failures:
+        print(f"{len(failures)} video(s) failed:", file=sys.stderr)
+        for video, reason in failures:
+            print(f"  {video.name}: {reason}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _is_url(value: str) -> bool:
+    return urlsplit(value).scheme.lower() in {"http", "https"}
+
+
+def _export_job_to(
+    settings: AppSettings,
+    job: JobRecord,
+    destination: Path,
+    export_format: str,
+) -> list[str]:
+    """Load a finished job's models and write one or more export formats."""
+    report, script, video_path = _load_job_artifacts(settings, job)
+    written: list[str] = []
+    formats = CORE_FORMATS if export_format == "all" else (export_format,)
+    for fmt in formats:
+        result = export_research(
+            report,
+            script,
+            fmt,
+            destination,
+            job_dir=settings.jobs_dir / job.job_id,
+            video_path=video_path,
+        )
+        written.extend(str(path) for path in result.files if path.is_file())
+    return written
+
+
+def _load_job_artifacts(
+    settings: AppSettings, job: JobRecord
+) -> tuple[ResearchDoc, VideoScript, Path | None]:
+    job_dir = settings.jobs_dir / job.job_id
+    report_path = job_dir / "report.json"
+    script_path = job_dir / "script.json"
+    if not report_path.is_file() or not script_path.is_file():
+        raise JobError(
+            f"Job {job.job_id} does not have both report.json and script.json yet.",
+            hint="Run the pipeline to completion first: Video-T-Research run <job>",
+        )
+    try:
+        report = ResearchDoc.model_validate(read_json(report_path))
+        script = VideoScript.model_validate(read_json(script_path))
+    except (OSError, ValueError) as exc:
+        raise JobError(f"Could not read the job artifacts: {exc}") from exc
+    video_path: Path | None = None
+    if job.source_path and Path(job.source_path).is_file():
+        video_path = Path(job.source_path)
+    else:
+        candidates = sorted(job_dir.glob("source.*"))
+        video_path = candidates[0] if candidates else None
+    return report, script, video_path
+
+
+def _command_export(args: argparse.Namespace, settings: AppSettings) -> int:
+    store = JobStore(settings.catalog_path)
+    job = store.require_job(args.job_id)
+    destination = (
+        Path(args.out).expanduser() if args.out is not None else Path.cwd() / "exports" / job.job_id
+    )
+    written = _export_job_to(settings, job, destination, args.export_format)
+    if args.json:
+        print(json.dumps({"job_id": job.job_id, "files": written}, indent=2))
+    else:
+        print(f"Exported {job.job_id} to {destination}")
+        for path in written:
+            print(f"  {path}")
+    return 0
 
 
 def _run_with_progress(

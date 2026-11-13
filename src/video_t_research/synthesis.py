@@ -710,19 +710,29 @@ def validate_report(document: ResearchDoc, script: VideoScript) -> ResearchDoc:
         if claim.moment_ids and claim.text.strip():
             cleaned_claims.append(claim)
     document.claims = cleaned_claims
+    # A structured claim without surviving evidence is not a claim; drop it
+    # rather than shipping an uncited assertion in the report.
     for entity in document.entities:
         entity.moment_ids = [moment_id for moment_id in entity.moment_ids if moment_id in valid_ids]
-    for number in document.numbers_and_stats:
-        if number.moment_id is not None and number.moment_id not in valid_ids:
-            number.moment_id = None
+    document.entities = [entity for entity in document.entities if entity.moment_ids]
+    document.numbers_and_stats = [
+        number
+        for number in document.numbers_and_stats
+        if number.moment_id is not None and number.moment_id in valid_ids
+    ]
     for action in document.action_items:
         action.moment_ids = [moment_id for moment_id in action.moment_ids if moment_id in valid_ids]
+    document.action_items = [action for action in document.action_items if action.moment_ids]
     for question in document.open_questions:
         question.moment_ids = [
             moment_id for moment_id in question.moment_ids if moment_id in valid_ids
         ]
+    document.open_questions = [
+        question for question in document.open_questions if question.moment_ids
+    ]
     for item in document.faq:
         item.moment_ids = [moment_id for moment_id in item.moment_ids if moment_id in valid_ids]
+    document.faq = [item for item in document.faq if item.moment_ids]
     document.chart_data = build_chart_data(document, script)
     return document
 
