@@ -118,3 +118,7 @@ $RECYCLE.BIN/
 # Local tooling
 .cache/
 tmp/
+
+# Local verification artifacts
+data-status/
+status-exports/

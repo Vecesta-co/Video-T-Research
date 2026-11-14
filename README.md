@@ -59,6 +59,25 @@ uv run vtr run samples/sample.mp4 --profile standard --out exports/real
 commands. It still produces useful output when Ollama is missing. The real-model
 checklist is `uv run python scripts/smoke_real.py`.
 
+### YouTube and URL ingest
+
+YouTube extraction changes often. `vtr doctor` checks the four things yt-dlp
+currently needs and prints a one-line fix for each:
+
+1. an up-to-date `yt-dlp`;
+2. a JavaScript runtime (Deno is recommended; Node, Bun, and QuickJS work);
+3. the optional `yt-dlp-ejs` component;
+4. optionally, browser cookies for a site that requires your signed-in session.
+
+Browser cookies are **off by default**. Enable them only when a site refuses
+anonymous access: set `VTR_YT_DLP_COOKIES_FROM_BROWSER=firefox` or use Settings.
+The value is a browser selector, never cookie contents; the app never logs,
+copies, or stores cookies. Video-T-Research does not bypass logins, paywalls,
+DRM, or region blocks. If a site still refuses, download the file yourself and
+upload it: that path is always supported.
+
+You must have the right to process any video you submit.
+
 ## Why this exists
 
 Most video "summarizers" return a paragraph you have to trust. Video-T-Research
@@ -89,8 +108,11 @@ deterministic sample fixture.
 
 - **Ingest:** local uploads, streaming/resumable upload API, public `http(s)`
   URLs through yt-dlp, and folder runs that continue past a failed video.
-  ffprobe metadata, 16 kHz mono audio, silence-aware chunks, scene detection,
-  dHash frame deduplication, and profile-aware frame budgets.
+  URL ingest needs an up-to-date yt-dlp, a JavaScript runtime (Deno recommended;
+  Node, Bun, and QuickJS supported), and optionally `yt-dlp-ejs`; `doctor`
+  checks all three and prints one-line fixes. Browser cookies are opt-in and off
+  by default. ffprobe metadata, 16 kHz mono audio, silence-aware chunks, scene
+  detection, dHash frame deduplication, and profile-aware frame budgets.
 - **Evidence:** faster-whisper word timestamps with overlap merging and a
   hallucination guard; 20–60 second Moments that never split sentences; up to
   three frames per Moment.
@@ -257,6 +279,8 @@ Useful environment variables:
 | `VTR_OFFLINE` | `true` blocks non-loopback HTTP; default `true` |
 | `VTR_PROFILE` | `auto`, `lite`, `standard`, `pro`, or `max` |
 | `VTR_ALLOW_PRIVATE_HOSTS` | Comma-separated URL-ingest allow list |
+| `VTR_YT_DLP_COOKIES_FROM_BROWSER` | Opt-in browser cookie selector, e.g. `firefox`; off by default |
+| `VTR_YT_DLP_JS_RUNTIME` | `auto`, `deno`, `node`, `bun`, `qjs`, or `none` |
 | `VTR_FAKE_PROVIDERS` | `1` routes all slots to deterministic fakes |
 | `VTR_STT__PROVIDER` / `_MODEL` | Speech slot |
 | `VTR_VISION__PROVIDER` / `_MODEL` | Vision slot |

@@ -424,6 +424,11 @@ export function HomeScreen() {
               Only http(s) URLs are accepted. Private and link-local addresses are blocked unless
               you allow-list them in Settings. Offline mode blocks public downloads entirely.
             </p>
+            <p className="rounded-lg border border-line bg-surface-raised/60 px-3 py-2 text-[11px] leading-5 text-muted">
+              <strong className="font-semibold text-text">Your rights:</strong> only process video
+              you own or have permission to use. URL ingest does not bypass logins, paywalls, DRM,
+              or region blocks. If a site refuses, download the file yourself and upload it.
+            </p>
           </div>
         </Card>
 

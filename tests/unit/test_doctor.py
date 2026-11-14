@@ -132,3 +132,51 @@ def test_doctor_json_is_serialisable_without_paths(
 
     text = json.dumps(payload)
     assert str(app_settings.data_dir) not in text
+
+
+def test_doctor_checks_youtube_javascript_requirements(
+    app_settings: AppSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    offline_doctor: None,
+) -> None:
+    monkeypatch.setattr(doctor, "detect_js_runtime", lambda *args, **kwargs: None)
+    monkeypatch.setattr(doctor, "ejs_available", lambda: False)
+    monkeypatch.setattr(doctor, "ytdlp_version", lambda: "2024.01.01")
+
+    report = doctor.run_doctor(app_settings)
+    checks = {check.name: check for check in report.checks}
+
+    assert checks["yt-dlp"].status == "warn"
+    assert "update" in checks["yt-dlp"].hint.lower()
+    assert checks["JavaScript runtime"].status == "warn"
+    assert "deno" in checks["JavaScript runtime"].hint.lower()
+    assert checks["yt-dlp EJS"].status == "warn"
+    assert "yt-dlp-ejs" in checks["yt-dlp EJS"].hint
+    assert checks["Browser cookies"].status == "info"
+    assert "off" in checks["Browser cookies"].detail.lower()
+
+
+def test_doctor_does_not_claim_success_with_warnings(
+    app_settings: AppSettings, offline_doctor: None
+) -> None:
+    text = doctor.run_doctor(app_settings).format_text()
+
+    assert "Doctor is happy" not in text
+    assert "warning" in text.lower()
+    assert "fix" in text.lower()
+
+
+def test_doctor_every_problem_has_a_one_line_fix(
+    app_settings: AppSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    offline_doctor: None,
+) -> None:
+    monkeypatch.setattr(doctor, "detect_js_runtime", lambda *args, **kwargs: None)
+    monkeypatch.setattr(doctor, "ejs_available", lambda: False)
+
+    report = doctor.run_doctor(app_settings)
+
+    for check in report.checks:
+        if check.status in {"warn", "fail"}:
+            assert check.hint, f"{check.name} has no fix"
+            assert "\n" not in check.hint

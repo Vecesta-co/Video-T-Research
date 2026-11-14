@@ -111,11 +111,30 @@ class AppSettings(BaseSettings):
     log_level: str = "INFO"
     allow_private_hosts: list[str] = Field(default_factory=list)
     provider_base_urls: dict[str, str] = Field(default_factory=dict)
+    yt_dlp_cookies_from_browser: str | None = None
+    yt_dlp_js_runtime: str = "auto"
 
     stt: SlotSettings = Field(default_factory=SlotSettings)
     vision: SlotSettings = Field(default_factory=SlotSettings)
     reasoning: SlotSettings = Field(default_factory=SlotSettings)
     embedding: SlotSettings = Field(default_factory=SlotSettings)
+
+    @field_validator("yt_dlp_cookies_from_browser")
+    @classmethod
+    def _validate_cookie_spec(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        from video_t_research.utils.ytdlp import validate_cookie_spec
+
+        return validate_cookie_spec(value)
+
+    @field_validator("yt_dlp_js_runtime")
+    @classmethod
+    def _validate_js_runtime(cls, value: str) -> str:
+        cleaned = value.strip().lower() or "auto"
+        if cleaned not in {"auto", "deno", "node", "bun", "qjs", "none"}:
+            raise ValueError("yt_dlp_js_runtime must be auto, deno, node, bun, qjs, or none.")
+        return cleaned
 
     @property
     def effective_runs_dir(self) -> Path:
@@ -172,6 +191,8 @@ def _env_overrides() -> dict[str, Any]:
         "HOST": "host",
         "PORT": "port",
         "LOG_LEVEL": "log_level",
+        "YT_DLP_COOKIES_FROM_BROWSER": "yt_dlp_cookies_from_browser",
+        "YT_DLP_JS_RUNTIME": "yt_dlp_js_runtime",
     }
     for env_name, field_name in scalar_fields.items():
         raw = os.environ.get(f"{ENV_PREFIX}{env_name}")

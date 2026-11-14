@@ -138,6 +138,8 @@ export function updateSettings(payload: {
   profile?: ProfileName;
   offline?: boolean;
   allow_private_hosts?: string[];
+  yt_dlp_cookies_from_browser?: string;
+  yt_dlp_js_runtime?: string;
   slots?: Partial<Record<SlotName, { provider: string; model: string | null }>>;
 }): Promise<SettingsPayload> {
   return request<SettingsPayload>("/settings", {

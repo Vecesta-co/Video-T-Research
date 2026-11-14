@@ -31,13 +31,17 @@ from video_t_research.hardware import (
     resolve_profile,
 )
 from video_t_research.netguard import build_http_client
-from video_t_research.providers.ollama import (
-    list_installed_models,
-    ollama_unreachable_hint,
-)
+from video_t_research.providers.ollama import list_installed_models
 from video_t_research.providers.registry import base_url_for
 from video_t_research.settings import AppSettings, Profile
 from video_t_research.utils.ffmpeg import discover_tools, version_string
+from video_t_research.utils.ytdlp import (
+    MINIMUM_YTDLP_VERSION,
+    detect_js_runtime,
+    ejs_available,
+    version_is_old,
+    ytdlp_version,
+)
 
 CheckStatus = Literal["ok", "warn", "fail", "info"]
 
@@ -107,8 +111,24 @@ class DoctorReport:
         if self.pull_commands:
             lines.extend(["", "Next steps - install the recommended local models:"])
             lines.extend(f"  {command}" for command in self.pull_commands)
+        issues = [check for check in self.checks if check.status in {"warn", "fail"}]
         if self.failures:
-            lines.extend(["", "Doctor found blocking problems. Fix the [fail] items above."])
+            lines.extend(
+                [
+                    "",
+                    f"Doctor found {len(self.failures)} blocking problem(s). "
+                    "Fix the [fail] items above.",
+                ]
+            )
+        elif issues:
+            lines.extend(
+                [
+                    "",
+                    f"Doctor found {len(issues)} warning(s) to fix for a real local run:",
+                ]
+            )
+            lines.extend(f"  - {check.name}: {check.hint}" for check in issues if check.hint)
+            lines.append("Fake-provider demos still work without these.")
         else:
             lines.extend(["", "Doctor is happy. Media tools and local model setup look usable."])
         return "\n".join(lines)
@@ -118,13 +138,28 @@ def _find_ollama() -> str | None:
     return shutil.which("ollama")
 
 
-def _yt_dlp_version() -> str | None:
-    try:
-        from yt_dlp.version import __version__ as ytdlp_version
-
-        return str(ytdlp_version)
-    except ImportError:
-        return None
+def _install_command(tool: str) -> str:
+    """Return a one-line install command for this platform."""
+    system = platform.system()
+    if tool == "ollama":
+        if system == "Windows":
+            return "winget install Ollama.Ollama"
+        if system == "Darwin":
+            return "brew install ollama"
+        return "curl -fsSL https://ollama.com/install.sh | sh"
+    if tool == "ffmpeg":
+        if system == "Windows":
+            return "winget install Gyan.FFmpeg"
+        if system == "Darwin":
+            return "brew install ffmpeg"
+        return "sudo apt install ffmpeg"
+    if tool == "deno":
+        if system == "Windows":
+            return "winget install DenoLand.Deno"
+        if system == "Darwin":
+            return "brew install deno"
+        return "curl -fsSL https://deno.land/install.sh | sh"
+    return f"Install {tool} and reopen the terminal."
 
 
 def _ollama_reachable(settings: AppSettings, base_url: str) -> tuple[bool, list[str]]:
@@ -183,7 +218,7 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
                 "ffmpeg",
                 "fail",
                 "not found",
-                "Install with `winget install Gyan.FFmpeg` or your package manager.",
+                f"Install with `{_install_command('ffmpeg')}`.",
             )
         )
     if tools.ffprobe:
@@ -191,15 +226,78 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
     else:
         checks.append(Check("ffprobe", "fail", "not found", "ffprobe ships with ffmpeg."))
 
-    ytdlp = _yt_dlp_version()
-    checks.append(
-        Check(
-            "yt-dlp",
-            "ok" if ytdlp else "warn",
-            ytdlp or "not installed",
-            "" if ytdlp else "URL ingest is unavailable; reinstall the package.",
+    ytdlp = ytdlp_version()
+    if ytdlp is None:
+        checks.append(
+            Check(
+                "yt-dlp",
+                "warn",
+                "not installed",
+                "Install with `uv pip install yt-dlp`; URL ingest is unavailable without it.",
+            )
         )
-    )
+    elif version_is_old(ytdlp):
+        checks.append(
+            Check(
+                "yt-dlp",
+                "warn",
+                f"{ytdlp} (older than {MINIMUM_YTDLP_VERSION})",
+                "Update with `uv pip install -U yt-dlp`; YouTube changes often.",
+            )
+        )
+    else:
+        checks.append(Check("yt-dlp", "ok", ytdlp))
+
+    runtime = detect_js_runtime(settings.yt_dlp_js_runtime)
+    if runtime is None:
+        checks.append(
+            Check(
+                "JavaScript runtime",
+                "warn",
+                "not found (yt-dlp needs one for some YouTube formats)",
+                f"Install Deno with `{_install_command('deno')}`, or install Node.js.",
+            )
+        )
+    else:
+        checks.append(
+            Check(
+                "JavaScript runtime",
+                "ok",
+                f"{runtime.name} at {runtime.path}",
+            )
+        )
+
+    if ejs_available():
+        checks.append(Check("yt-dlp EJS", "ok", "yt-dlp-ejs installed"))
+    else:
+        checks.append(
+            Check(
+                "yt-dlp EJS",
+                "warn",
+                "yt-dlp-ejs not installed",
+                "Install with `uv pip install yt-dlp-ejs` (recommended for YouTube).",
+            )
+        )
+
+    if settings.yt_dlp_cookies_from_browser:
+        checks.append(
+            Check(
+                "Browser cookies",
+                "ok",
+                f"opt-in enabled for {settings.yt_dlp_cookies_from_browser}",
+                "Cookies are read by yt-dlp only; they are never logged or copied.",
+            )
+        )
+    else:
+        checks.append(
+            Check(
+                "Browser cookies",
+                "info",
+                "off (default)",
+                "Only if a site needs sign-in, set VTR_YT_DLP_COOKIES_FROM_BROWSER=firefox "
+                "or use Settings. Prefer downloading and uploading the file instead.",
+            )
+        )
 
     ollama_path = _find_ollama()
     ollama_url = base_url_for(settings, "ollama") or "http://127.0.0.1:11434"
@@ -221,7 +319,8 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
                 "Ollama",
                 "warn",
                 detail,
-                ollama_unreachable_hint(ollama_url),
+                f"Install Ollama with `{_install_command('ollama')}`, run `ollama serve`, "
+                "then pull the models below.",
             )
         )
 
@@ -277,7 +376,8 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
                     f"{label} model",
                     "info",
                     f"{model} (Ollama offline)",
-                    "Start Ollama after installing the models.",
+                    f"Install Ollama with `{_install_command('ollama')}`, then run "
+                    f"`ollama pull {model}`.",
                 )
             )
 
@@ -288,7 +388,7 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
     ]
     pull_commands = [f"ollama pull {model}" for model in pull_models]
     if not ollama_path:
-        pull_commands.insert(0, "winget install Ollama.Ollama   # or https://ollama.com/download")
+        pull_commands.insert(0, _install_command("ollama"))
 
     report = DoctorReport(
         version=__version__,

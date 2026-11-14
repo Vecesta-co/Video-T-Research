@@ -168,6 +168,8 @@ class SettingsUpdate(BaseModel):
     offline: bool | None = None
     allow_private_hosts: list[str] | None = None
     provider_base_urls: dict[str, str] | None = None
+    yt_dlp_cookies_from_browser: str | None = None
+    yt_dlp_js_runtime: str | None = None
     slots: dict[SlotName, SlotPayload] | None = None
 
 
@@ -257,6 +259,17 @@ def update_settings(
             for name, url in payload.provider_base_urls.items()
             if url.strip()
         }
+    if payload.yt_dlp_cookies_from_browser is not None:
+        from video_t_research.utils.ytdlp import validate_cookie_spec
+
+        try:
+            updates["yt_dlp_cookies_from_browser"] = validate_cookie_spec(
+                payload.yt_dlp_cookies_from_browser
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if payload.yt_dlp_js_runtime is not None:
+        updates["yt_dlp_js_runtime"] = payload.yt_dlp_js_runtime
     if payload.slots:
         for slot_name, slot_payload in payload.slots.items():
             current = settings.slot(slot_name)
@@ -902,6 +915,8 @@ def _settings_payload(settings: AppSettings) -> dict[str, Any]:
         "port": settings.port,
         "allow_private_hosts": list(settings.allow_private_hosts),
         "provider_base_urls": dict(settings.provider_base_urls),
+        "yt_dlp_cookies_from_browser": settings.yt_dlp_cookies_from_browser,
+        "yt_dlp_js_runtime": settings.yt_dlp_js_runtime,
         "profile_info": {
             "requested": resolved.requested.value,
             "recommended": resolved.recommended.value,

@@ -25,6 +25,14 @@ from video_t_research.netguard import build_http_client, check_ingest_url, is_lo
 from video_t_research.pipeline.progress import ProgressCallback, emit
 from video_t_research.settings import AppSettings
 from video_t_research.utils.paths import ensure_dir, free_space_bytes, safe_filename
+from video_t_research.utils.ytdlp import (
+    classify_failure,
+    cookie_arguments,
+    detect_js_runtime,
+    js_runtime_arguments,
+    redact_cookie_spec,
+    ytdlp_version,
+)
 
 MEDIA_SUFFIXES = {
     ".mp4",
@@ -161,8 +169,10 @@ def _download_direct(
     raise MediaError("Too many redirects while downloading media.")
 
 
-def _ytdlp_command(url: str, destination_dir: Path) -> list[str]:
-    return [
+def _ytdlp_command(
+    url: str, destination_dir: Path, settings: AppSettings | None = None
+) -> list[str]:
+    command = [
         sys.executable,
         "-m",
         "yt_dlp",
@@ -172,11 +182,20 @@ def _ytdlp_command(url: str, destination_dir: Path) -> list[str]:
         "--newline",
         "--continue",
         "--restrict-filenames",
-        "--output",
-        str(destination_dir / "download.%(ext)s"),
-        "--",
-        url,
     ]
+    if settings is not None:
+        runtime = detect_js_runtime(settings.yt_dlp_js_runtime)
+        command.extend(js_runtime_arguments(runtime))
+        command.extend(cookie_arguments(settings))
+    command.extend(
+        [
+            "--output",
+            str(destination_dir / "download.%(ext)s"),
+            "--",
+            url,
+        ]
+    )
+    return command
 
 
 def _download_with_ytdlp(
@@ -193,7 +212,12 @@ def _download_with_ytdlp(
     if is_loopback_host(hostname):
         # check_ingest_url already blocks loopback unless allow-listed.
         emit(progress, "ingest", 0.05, "Downloading from an allow-listed local host")
-    command = _ytdlp_command(url, destination_dir)
+    if ytdlp_version() is None:
+        raise ProviderUnavailable(
+            "yt-dlp is not installed.",
+            hint="Install it with `uv sync` or `pip install yt-dlp`.",
+        )
+    command = _ytdlp_command(url, destination_dir, settings)
     emit(progress, "ingest", 0.02, "Inspecting URL with yt-dlp")
     try:
         process = subprocess.Popen(
@@ -228,14 +252,9 @@ def _download_with_ytdlp(
             )
     return_code = process.wait()
     if return_code != 0:
-        detail = " | ".join(lines[-5:])[-800:]
-        hint = (
-            "Check that the URL is public, supported by yt-dlp, and that you have "
-            "rights to download it."
-        )
-        if "login" in detail.lower() or "sign in" in detail.lower():
-            hint = "The site requires a login, which this local-first app does not automate."
-        raise MediaError(f"yt-dlp could not download this URL: {detail}", hint=hint)
+        detail = redact_cookie_spec(" | ".join(lines[-5:])[-800:], settings)
+        explanation = classify_failure(detail)
+        raise MediaError(explanation.message, hint=explanation.hint)
 
     candidates = sorted(
         destination_dir.glob("download.*"),

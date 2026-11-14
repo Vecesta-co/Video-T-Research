@@ -155,6 +155,10 @@ export function SettingsScreen() {
   const [profile, setProfile] = useState<ProfileName>(settings?.profile ?? "auto");
   const [offline, setOffline] = useState(settings?.offline ?? true);
   const [allowHosts, setAllowHosts] = useState((settings?.allow_private_hosts ?? []).join("\n"));
+  const [cookiesFromBrowser, setCookiesFromBrowser] = useState(
+    settings?.yt_dlp_cookies_from_browser ?? "",
+  );
+  const [jsRuntime, setJsRuntime] = useState(settings?.yt_dlp_js_runtime ?? "auto");
   const [slots, setSlots] = useState<Record<SlotName, SlotDraft>>({
     stt: { provider: "auto", model: "" },
     vision: { provider: "auto", model: "" },
@@ -183,6 +187,8 @@ export function SettingsScreen() {
     setProfile(settings.profile);
     setOffline(settings.offline);
     setAllowHosts(settings.allow_private_hosts.join("\n"));
+    setCookiesFromBrowser(settings.yt_dlp_cookies_from_browser ?? "");
+    setJsRuntime(settings.yt_dlp_js_runtime ?? "auto");
     setSlots({
       stt: {
         provider: settings.slots.stt.provider,
@@ -236,6 +242,8 @@ export function SettingsScreen() {
           .split(/\r?\n|,/)
           .map((host) => host.trim())
           .filter(Boolean),
+        yt_dlp_cookies_from_browser: cookiesFromBrowser.trim(),
+        yt_dlp_js_runtime: jsRuntime,
       });
       await Promise.all([refreshSettings(), refreshHardware()]);
       notify("Profile and privacy settings saved.", "success");
@@ -448,6 +456,60 @@ export function SettingsScreen() {
                 className="font-mono text-xs"
               />
             </Field>
+          </div>
+
+          <div className="mt-5 rounded-xl border border-line bg-surface-raised/40 p-4">
+            <div className="flex items-start gap-3">
+              <Icon name="download" className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-text">URL ingest and YouTube</h3>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  yt-dlp needs an up-to-date version, a JavaScript runtime (Deno is recommended),
+                  and the yt-dlp-ejs component for some YouTube formats. Doctor reports each
+                  missing piece. If a site still refuses, download the file yourself and upload
+                  it.
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <Field
+                label="JavaScript runtime"
+                htmlFor="js-runtime"
+                hint="Auto uses Deno, then Node, Bun, or QuickJS. Install one with the command doctor prints."
+              >
+                <Select
+                  id="js-runtime"
+                  value={jsRuntime}
+                  onChange={(event) => setJsRuntime(event.target.value)}
+                >
+                  {["auto", "deno", "node", "bun", "qjs", "none"].map((option) => (
+                    <option key={option} value={option}>
+                      {titleCase(option)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field
+                label="Browser cookies (optional)"
+                htmlFor="cookies-browser"
+                hint="Off by default. A selector only, e.g. firefox or chrome:Default. Cookie contents are read by yt-dlp and never logged, copied, or stored by this app."
+              >
+                <TextInput
+                  id="cookies-browser"
+                  value={cookiesFromBrowser}
+                  onChange={(event) => setCookiesFromBrowser(event.target.value)}
+                  placeholder="off"
+                  spellCheck={false}
+                  autoComplete="off"
+                  className="font-mono text-xs"
+                />
+              </Field>
+            </div>
+            <p className="mt-3 rounded-lg border border-line bg-background/50 px-3 py-2 text-[11px] leading-5 text-muted">
+              <strong className="font-semibold text-text">Your rights:</strong> only process video
+              you own or have permission to use. This app does not bypass logins, paywalls, DRM, or
+              region blocks. Prefer a local file when a site refuses access.
+            </p>
           </div>
 
           {settings?.profile_info.warnings.length ? (

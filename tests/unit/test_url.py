@@ -29,6 +29,7 @@ from video_t_research.pipeline.url import (
     download_url,
 )
 from video_t_research.settings import AppSettings
+from video_t_research.utils.ytdlp import JsRuntime
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -389,3 +390,57 @@ def test_ytdlp_subprocess_does_not_receive_secrets(
     assert "OPENAI_API_KEY" not in env
     assert "VTR_SECRET_TOKEN" not in env
     assert env.get("PATH") == url_module.os.environ.get("PATH")
+
+
+def test_ytdlp_command_passes_detected_runtime_and_cookies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        url_module,
+        "detect_js_runtime",
+        lambda *args, **kwargs: JsRuntime("node", "/bin/node"),
+    )
+    settings = _settings(tmp_path).model_copy(
+        update={"yt_dlp_cookies_from_browser": "firefox:default"}
+    )
+
+    command = _ytdlp_command("https://example.com/watch?v=1", tmp_path, settings)
+
+    assert command[command.index("--js-runtimes") + 1] == "node"
+    assert command[command.index("--cookies-from-browser") + 1] == "firefox:default"
+
+
+def test_ytdlp_bot_check_is_explained_in_plain_language(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _patch_popen(monkeypatch, ["ERROR: Sign in to confirm you're not a bot"], 1)
+
+    with pytest.raises(MediaError) as caught:
+        _download_with_ytdlp(
+            "http://127.0.0.1:8000/watch?v=1",
+            tmp_path / "media",
+            _settings(tmp_path, allow=["127.0.0.1"]),
+            None,
+        )
+
+    assert "bot check" in caught.value.message.lower()
+    assert "deno" in (caught.value.hint or "").lower()
+
+
+def test_ytdlp_cookie_spec_is_never_echoed_in_errors(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _patch_popen(monkeypatch, ["ERROR: could not extract cookies from firefox:secret"], 1)
+    settings = _settings(tmp_path, allow=["127.0.0.1"]).model_copy(
+        update={"yt_dlp_cookies_from_browser": "firefox:secret"}
+    )
+
+    with pytest.raises(MediaError) as caught:
+        _download_with_ytdlp(
+            "http://127.0.0.1:8000/watch?v=1",
+            tmp_path / "media",
+            settings,
+            None,
+        )
+
+    assert "firefox:secret" not in str(caught.value)

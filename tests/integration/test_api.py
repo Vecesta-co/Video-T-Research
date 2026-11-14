@@ -158,6 +158,32 @@ def test_settings_update_and_provider_checks(workbench: Workbench) -> None:
         assert body["provider"] == "fake"
 
 
+def test_url_ingest_settings_are_opt_in_and_validated(workbench: Workbench) -> None:
+    client = workbench.client
+
+    payload = client.get("/api/settings").json()
+    assert payload["yt_dlp_cookies_from_browser"] is None
+    assert payload["yt_dlp_js_runtime"] == "auto"
+
+    updated = client.put(
+        "/api/settings",
+        json={"yt_dlp_cookies_from_browser": "firefox", "yt_dlp_js_runtime": "node"},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["yt_dlp_cookies_from_browser"] == "firefox"
+    assert updated.json()["yt_dlp_js_runtime"] == "node"
+
+    rejected = client.put(
+        "/api/settings",
+        json={"yt_dlp_cookies_from_browser": "chrome; rm -rf /"},
+    )
+    assert rejected.status_code == 400
+
+    cleared = client.put("/api/settings", json={"yt_dlp_cookies_from_browser": ""})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["yt_dlp_cookies_from_browser"] is None
+
+
 def test_api_keys_are_write_only(workbench: Workbench) -> None:
     client = workbench.client
     secret = "sk-test-supersecret-value-1234567890"  # noqa: S105 - fake credential

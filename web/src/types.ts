@@ -135,6 +135,8 @@ export interface SettingsPayload {
   port: number;
   allow_private_hosts: string[];
   provider_base_urls: Record<string, string>;
+  yt_dlp_cookies_from_browser: string | null;
+  yt_dlp_js_runtime: string;
   profile_info: ProfileInfo;
   slots: Record<SlotName, SlotInfo>;
   providers: ProviderInfo[];

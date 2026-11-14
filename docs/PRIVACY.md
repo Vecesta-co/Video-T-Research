@@ -48,7 +48,10 @@ Only two features can send data off the machine, and both are explicit:
 1. **URL ingestion.** `vtr run https://…` asks yt-dlp to download a public URL.
    The URL and normal HTTP metadata go to that host, as with any downloader.
    Private, loopback, link-local, and special-use addresses are rejected unless
-   you allow-list them.
+   you allow-list them. Browser cookies are **off by default**; if you enable the
+   opt-in selector, yt-dlp reads the chosen browser profile locally and sends
+   only the cookies that host would already receive. The app never logs, copies,
+   or stores cookie contents.
 2. **Cloud model slots.** If you set a cloud provider and disable offline mode,
    that provider receives the content required for its slot:
    - speech: audio chunks,
