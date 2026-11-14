@@ -103,10 +103,15 @@ Windows; cross-platform CI is the remaining confirmation.
 - [x] Dockerfile and compose with ffmpeg and GPU notes.
 - [x] Version `0.1.0`, CHANGELOG, wheel/sdist workflow, optional trusted PyPI
       publishing, release notes draft.
-- [ ] Capture and commit hero/Playwright screenshots in `docs/screenshots/`.
+- [x] Capture and commit hero/Playwright screenshots in `docs/screenshots/`.
+- [x] Fresh clone following only the README quickstart reaches a finished
+      report and all core exports from `sample.mp4`.
+- [x] Validate `docker compose config`.
+- [x] Check PyPI and npm name availability (`video-t-research` is free on both).
+- [x] Tag `v0.1.0` locally.
 - [ ] Confirm CI green on all six matrix jobs after the first push.
-- [ ] Build and run the Docker image on a machine with Docker.
+- [ ] Build and run the Docker image on a machine with a running Docker daemon
+      (the maintainer environment could not start Docker Desktop).
 - [ ] Run `scripts/smoke_real.py` on a machine with Ollama and the profile models.
-- [ ] Check PyPI and npm name availability; publish only if the name is free.
-- [ ] Tag `v0.1.0` and publish the GitHub release.
+- [ ] Push the repository and tag to GitHub, then publish the release.
 - [ ] Announce with the honest limitations listed in the README comparison.
