@@ -359,11 +359,13 @@ docker compose up --build
 # http://127.0.0.1:8765
 ```
 
-The image installs ffmpeg, builds the SPA, runs as a non-root user, and keeps
-models and runtime data on mounted volumes. Compose publishes the port on
-loopback only. For host Ollama, keep `OLLAMA_HOST=http://host.docker.internal:11434`
-and set `VTR_OFFLINE=false` inside the container. For GPU, install the NVIDIA
-Container Toolkit and grant the service a GPU; the image itself is CPU-first.
+The image installs ffmpeg and the `stt` extra, builds the SPA, runs as a non-root
+user, and exposes a container healthcheck. Compose publishes the port on loopback
+only and keeps models and runtime data on mounted volumes. For host Ollama, keep
+`OLLAMA_HOST=http://host.docker.internal:11434` and set `VTR_OFFLINE=false`
+inside the container. On Linux, make `./data` and `./runs` writable by UID 10001.
+For GPU, install the NVIDIA Container Toolkit and grant the service a GPU; the
+image itself is CPU-first.
 
 ## Repository layout
 
