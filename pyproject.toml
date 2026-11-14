@@ -56,10 +56,13 @@ vtr = "video_t_research.cli.main:main"
 
 [dependency-groups]
 dev = [
+  "hypothesis>=6.115",
+  "mutmut>=3.2",
   "mypy>=1.13",
   "pre-commit>=4.0",
   "pytest>=8.3",
   "pytest-cov>=6.0",
+  "pytest-randomly>=3.16",
   "pytest-timeout>=2.3",
   "ruff>=0.8",
   "types-PyYAML>=6.0.12",
@@ -158,6 +161,18 @@ module = [
   "fpdf.*",
 ]
 ignore_missing_imports = true
+
+[tool.mutmut]
+source_paths = [
+  "src/video_t_research/pipeline/moments.py",
+  "src/video_t_research/synthesis.py",
+]
+pytest_add_cli_args = ["-q"]
+pytest_add_cli_args_test_selection = [
+  "tests/unit/test_moments.py",
+  "tests/unit/test_synthesis_validation.py",
+  "tests/unit/test_hypothesis_properties.py",
+]
 
 [tool.pytest.ini_options]
 minversion = "8.0"

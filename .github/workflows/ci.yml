@@ -119,6 +119,37 @@ jobs:
           name: synthetic-quality
           path: eval/results/ci.*
 
+  mutation:
+    name: Mutation (moments + citation validator)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --all-groups
+
+      - name: Run mutmut
+        run: uv run mutmut run --max-children 2
+
+      - name: Show surviving mutants
+        if: always()
+        run: uv run mutmut results
+
+      - name: Upload mutation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutmut-results
+          path: mutants/
+          if-no-files-found: ignore
+
   web:
     name: Web
     runs-on: ubuntu-latest

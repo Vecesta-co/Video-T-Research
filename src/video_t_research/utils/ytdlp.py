@@ -21,6 +21,8 @@ import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as package_version
 
 from video_t_research.settings import AppSettings
 
@@ -85,10 +87,9 @@ def detect_js_runtime(
 def ytdlp_version() -> str | None:
     """Return the installed yt-dlp version without importing its heavy modules."""
     try:
-        from yt_dlp.version import __version__ as version
-    except ImportError:
+        return package_version("yt-dlp")
+    except PackageNotFoundError:
         return None
-    return str(version)
 
 
 def ejs_available() -> bool:

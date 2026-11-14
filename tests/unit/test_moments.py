@@ -104,6 +104,13 @@ def test_zero_duration_has_no_moments() -> None:
     assert build_moments(_speech((0.0, 5.0, "Hello.")), 0.0) == []
 
 
+def test_rounding_never_pushes_a_moment_past_the_video_end() -> None:
+    moments = build_moments(_speech((0.0, 1.59375, "A short line.")), 1.59375)
+
+    assert moments
+    assert moments[-1].t_end <= 1.59375
+
+
 def test_frames_are_limited_to_three_per_moment() -> None:
     frames = FrameExtraction(
         budget=10,

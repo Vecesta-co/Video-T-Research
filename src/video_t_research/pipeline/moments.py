@@ -88,8 +88,8 @@ def build_moments(
         moments.append(
             Moment(
                 moment_id=f"m_{len(moments) + 1:06d}",
-                t_start=round(start, 3),
-                t_end=round(end, 3),
+                t_start=min(round(start, 3), duration),
+                t_end=min(round(end, 3), duration),
                 transcript=span.text,
                 frames=[frame.path for frame in selected],
             )

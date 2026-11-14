@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from video_t_research.errors import ConfigurationError, StorageError
+from video_t_research.pipeline import upload as upload_module
 from video_t_research.pipeline.upload import (
     UploadSession,
     import_local_file,
@@ -101,3 +102,29 @@ def test_import_local_file_rejects_empty_file(tmp_path: Path) -> None:
 def test_import_local_file_rejects_missing_file(tmp_path: Path) -> None:
     with pytest.raises(StorageError, match="not found"):
         import_local_file(tmp_path / "missing.mp4", tmp_path / "staging")
+
+
+def test_ten_gigabyte_sparse_upload_finalizes_without_reading_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 10 GB sparse upload must stay a size/offset operation, not a full read."""
+    size = 10 * 1024**3
+    session = UploadSession.create(tmp_path, "large.mp4", expected_size=size)
+    with session.part_path.open("wb") as handle:
+        handle.seek(size - 1)
+        handle.write(b"\0")
+
+    reads: list[Path] = []
+
+    def fake_hash(path: Path) -> str:
+        reads.append(path)
+        return "0" * 64
+
+    monkeypatch.setattr(upload_module, "hash_file", fake_hash)
+
+    staged = session.finalize()
+
+    assert staged.size_bytes == size
+    assert session.offset == size
+    assert reads == [session.part_path]
+    assert upload_status(session)["complete"] is True

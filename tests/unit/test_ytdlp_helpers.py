@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import subprocess
+
 import pytest
 
 from video_t_research.settings import AppSettings
@@ -17,6 +19,7 @@ from video_t_research.utils.ytdlp import (
     ejs_available,
     js_runtime_arguments,
     version_is_old,
+    ytdlp_version,
 )
 
 
@@ -75,6 +78,17 @@ def test_version_is_old_compares_dates() -> None:
     assert version_is_old("2024.01.01", "2024.12.13") is True
     assert version_is_old("2026.10.26", "2024.12.13") is False
     assert version_is_old("not-a-version", "2024.12.13") is False
+
+
+def test_version_lookup_does_not_import_yt_dlp(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reading the version must not import yt-dlp's subprocess-dependent modules."""
+
+    def broken_popen(*_args: object, **_kwargs: object) -> object:
+        raise AssertionError("yt-dlp should not be imported for a version check")
+
+    monkeypatch.setattr(subprocess, "Popen", broken_popen)
+
+    assert ytdlp_version() is None or isinstance(ytdlp_version(), str)
 
 
 @pytest.mark.parametrize(
