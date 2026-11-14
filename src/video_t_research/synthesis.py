@@ -695,13 +695,33 @@ def _empty_report(script: VideoScript) -> ResearchDoc:
     )
 
 
+def _normalise_for_quote(text: str) -> str:
+    """Fold case, punctuation, and whitespace so wording can be compared."""
+    cleaned = re.sub(r"[^\w%\s]", " ", text.casefold())
+    return normalise_whitespace(cleaned)
+
+
+def _quote_is_verbatim(quote: str, transcript: str) -> bool:
+    """Return whether a quote appears word-for-word in the Moment transcript.
+
+    Punctuation, case, and spacing are ignored, but word order and wording are
+    not: a paraphrase or fabricated sentence never matches.
+    """
+    needle = _normalise_for_quote(quote)
+    return bool(needle) and needle in _normalise_for_quote(transcript)
+
+
 def validate_report(document: ResearchDoc, script: VideoScript) -> ResearchDoc:
     """Drop or repair every citation that does not point at an existing Moment."""
-    valid_ids = set(script.moment_map())
+    moment_map = script.moment_map()
+    valid_ids = set(moment_map)
     for chapter in document.chapters:
-        chapter.quotes = [quote for quote in chapter.quotes if quote.moment_id in valid_ids][
-            :MAX_QUOTES_PER_CHAPTER
-        ]
+        chapter.quotes = [
+            quote
+            for quote in chapter.quotes
+            if quote.moment_id in valid_ids
+            and _quote_is_verbatim(quote.text, moment_map[quote.moment_id].transcript)
+        ][:MAX_QUOTES_PER_CHAPTER]
         chapter.t_start = max(0.0, min(chapter.t_start, max(0.0, script.duration)))
         chapter.t_end = max(chapter.t_start, min(chapter.t_end, max(0.0, script.duration)))
     cleaned_claims: list[Claim] = []

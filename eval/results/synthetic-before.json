@@ -1,0 +1,33 @@
+[
+  {
+    "name": "synthetic-talk",
+    "status": "done",
+    "video": "C:\\Users\\pc\\OneDrive\\Desktop\\Video-T-Research\\eval\\videos\\synthetic-talk.mp4",
+    "job_id": "67869cab1abb4aed",
+    "runtime_seconds": 2.44,
+    "peak_python_mb": 3.79,
+    "peak_rss_mb": null,
+    "citation_validity": 1.0,
+    "citations_total": 5,
+    "citations_invalid": 0,
+    "invalid_citations": [],
+    "chapter_f1": 0.0,
+    "chapter_precision": 0.0,
+    "chapter_recall": 0.0,
+    "on_screen_capture": 0.125,
+    "entity_precision": 1.0,
+    "hallucination_flags": 6,
+    "hallucination_examples": [
+      "Component",
+      "Reducing",
+      "Rising",
+      "Supplier",
+      "What",
+      "Which"
+    ],
+    "coverage": 1.0,
+    "moments": 2,
+    "judge": null,
+    "notes": []
+  }
+]

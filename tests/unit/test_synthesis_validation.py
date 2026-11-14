@@ -24,7 +24,14 @@ from video_t_research.synthesis import validate_report
 def _script() -> VideoScript:
     return VideoScript(
         duration=60.0,
-        moments=[Moment(moment_id="m_000001", t_start=0.0, t_end=60.0, transcript="Evidence.")],
+        moments=[
+            Moment(
+                moment_id="m_000001",
+                t_start=0.0,
+                t_end=60.0,
+                transcript="Valid quote. Evidence about the Northwind project.",
+            )
+        ],
     )
 
 
@@ -95,3 +102,29 @@ def test_validate_report_clamps_chapters_to_video_duration() -> None:
     cleaned = validate_report(report, _script())
     assert cleaned.chapters[0].t_start == 0.0
     assert cleaned.chapters[0].t_end == 60.0
+
+
+def test_validate_report_drops_paraphrased_and_fabricated_quotes() -> None:
+    report = _report()
+    report.chapters[0].quotes = [
+        Quote(text="Valid quote.", moment_id="m_000001"),
+        Quote(text="Revenue grew 42 percent.", moment_id="m_000001"),
+        Quote(text="The Northwind project succeeded.", moment_id="m_000001"),
+    ]
+
+    cleaned = validate_report(report, _script())
+
+    assert [quote.text for quote in cleaned.chapters[0].quotes] == ["Valid quote."]
+
+
+def test_validate_report_accepts_verbatim_quote_with_different_spacing() -> None:
+    report = _report()
+    report.chapters[0].quotes = [
+        Quote(text="Evidence   about the Northwind project.", moment_id="m_000001"),
+    ]
+
+    cleaned = validate_report(report, _script())
+
+    assert [quote.text for quote in cleaned.chapters[0].quotes] == [
+        "Evidence   about the Northwind project."
+    ]

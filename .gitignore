@@ -122,3 +122,10 @@ tmp/
 # Local verification artifacts
 data-status/
 status-exports/
+
+# Evaluation media and run state (videos are user-supplied)
+eval/videos/*
+!eval/videos/.gitkeep
+eval/.runs*/
+
+eval/.inspect/

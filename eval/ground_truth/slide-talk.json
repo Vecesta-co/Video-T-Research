@@ -1,0 +1,7 @@
+{
+  "name": "slide-talk",
+  "chapters": [],
+  "on_screen_text": [],
+  "entities": [],
+  "notes": "Fill in after adding eval/videos/slide-talk.mp4. Chapters are the true topic boundaries in seconds; on_screen_text is a sample of strings that should be captured; entities are the names a careful reader would expect."
+}
