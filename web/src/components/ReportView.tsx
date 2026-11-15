@@ -130,7 +130,11 @@ export function ReportView({
                       </p>
                     </div>
                   </div>
-                  <TimestampButton seconds={chapter.t_start} onSeek={onSeek} label={`Play ${chapter.title}`} />
+                  <TimestampButton
+                    seconds={chapter.t_start}
+                    onSeek={onSeek}
+                    label={`Play ${chapter.title} at ${formatTime(chapter.t_start)}`}
+                  />
                 </div>
                 <p className="mt-4 text-sm leading-7 text-text/90">{chapter.summary}</p>
 
@@ -241,16 +245,16 @@ export function ReportView({
                   <dd className="mt-1 font-mono text-lg font-semibold text-text">
                     {number.value}
                     {number.unit ? <span className="ml-0.5 text-xs text-muted">{number.unit}</span> : null}
+                    {number.moment_id ? (
+                      <span className="mt-2 block">
+                        <MomentRef
+                          momentId={number.moment_id}
+                          momentMap={momentMap}
+                          onMoment={onMoment}
+                        />
+                      </span>
+                    ) : null}
                   </dd>
-                  {number.moment_id ? (
-                    <div className="mt-2">
-                      <MomentRef
-                        momentId={number.moment_id}
-                        momentMap={momentMap}
-                        onMoment={onMoment}
-                      />
-                    </div>
-                  ) : null}
                 </div>
               ))}
             </dl>

@@ -99,9 +99,9 @@ test.describe("Video-T-Research smoke", () => {
     await expect(page.getByText("Providers & API keys")).toBeVisible();
     await expect(page.getByText("Local data")).toBeVisible();
 
-    await page.getByRole("button", { name: "Switch to light theme" }).click();
+    await page.getByRole("button", { name: /light theme/i }).click();
     await expect(page.locator("html")).not.toHaveClass(/dark/);
-    await page.getByRole("button", { name: "Switch to dark theme" }).click();
+    await page.getByRole("button", { name: /dark theme/i }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
 
     await page.getByRole("button", { name: "Keyboard shortcuts" }).click();

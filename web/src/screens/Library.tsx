@@ -173,7 +173,7 @@ function JobCard({
   onDelete: (job: Job) => void;
 }) {
   return (
-    <Card as="article" className="flex h-full flex-col p-4 transition hover:border-accent/30">
+    <Card as="article" className="flex h-full min-w-0 flex-col p-4 transition hover:border-accent/30">
       <div className="flex items-start justify-between gap-3">
         <a
           href={`#${workspacePath(job)}`}
@@ -194,7 +194,7 @@ function JobCard({
               className="h-5 w-5"
             />
           </span>
-          <span className="min-w-0">
+          <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-text transition group-hover:text-accent">
               {job.source_name}
             </span>
@@ -207,7 +207,7 @@ function JobCard({
             </span>
           </span>
         </a>
-        <JobStatusBadge status={job.status} />
+        <JobStatusBadge status={job.status} className="shrink-0" />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">

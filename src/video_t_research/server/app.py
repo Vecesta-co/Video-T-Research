@@ -145,14 +145,23 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
     return app
 
 
-def _ui_directory() -> Path | None:
-    package_candidate = Path(__file__).resolve().parent.parent / "webdist"
-    if (package_candidate / "index.html").is_file():
-        return package_candidate
-    repo_candidate = Path(__file__).resolve().parents[3] / "web" / "dist"
+def pick_ui_directory(repo_candidate: Path, package_candidate: Path) -> Path | None:
+    """Choose the freshest UI build, preferring the checkout over a wheel copy."""
     if (repo_candidate / "index.html").is_file():
         return repo_candidate
+    if (package_candidate / "index.html").is_file():
+        return package_candidate
     return None
+
+
+def _ui_directory() -> Path | None:
+    # In a source checkout, prefer a fresh `web/dist` build over any stale
+    # `webdist` copy left in the package directory by a previous wheel install.
+    # Installed wheels have no repository candidate, so they use `webdist`.
+    return pick_ui_directory(
+        Path(__file__).resolve().parents[3] / "web" / "dist",
+        Path(__file__).resolve().parent.parent / "webdist",
+    )
 
 
 def _mount_ui(app: FastAPI) -> None:

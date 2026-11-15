@@ -3,13 +3,16 @@
 
 /** Evidence tab: hybrid search plus every Moment with its frames and vision text. */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError, frameUrl, searchEvidence } from "../lib/api";
 import { formatTime, percent, titleCase } from "../lib/format";
 import type { Moment, SearchHit, VideoScript } from "../types";
 import { Icon } from "./Icons";
 import { Badge, Button, Card, EmptyState, ProgressBar, Spinner, TimestampButton } from "./ui";
+
+/** Cards rendered before the user asks for more; keeps 2,000-Moment jobs fast. */
+const PAGE_SIZE = 50;
 
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) {
@@ -59,7 +62,7 @@ function FrameStrip({
   );
 }
 
-function MomentCard({
+const MomentCard = memo(function MomentCard({
   moment,
   jobId,
   frameTimes,
@@ -71,7 +74,7 @@ function MomentCard({
   onSeek: (seconds: number) => void;
 }) {
   return (
-    <Card as="article" className="p-4 sm:p-5">
+    <Card as="article" className="moment-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <TimestampButton
@@ -139,7 +142,7 @@ function MomentCard({
       </div>
     </Card>
   );
-}
+});
 
 function HitCard({
   hit,
@@ -196,7 +199,12 @@ export function EvidencePanel({
   const [results, setResults] = useState<SearchHit[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [script]);
 
   useEffect(() => {
     const focus = () => inputRef.current?.focus();
@@ -360,15 +368,33 @@ export function EvidencePanel({
             label="Moments extracted"
           />
           {script.moments.length ? (
-            script.moments.map((moment) => (
-              <MomentCard
-                key={moment.moment_id}
-                moment={moment}
-                jobId={jobId}
-                frameTimes={frameTimes}
-                onSeek={onSeek}
-              />
-            ))
+            <>
+              {script.moments.slice(0, visibleCount).map((moment) => (
+                <MomentCard
+                  key={moment.moment_id}
+                  moment={moment}
+                  jobId={jobId}
+                  frameTimes={frameTimes}
+                  onSeek={onSeek}
+                />
+              ))}
+              {visibleCount < script.moments.length ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface/50 px-4 py-3">
+                  <p className="text-xs text-muted">
+                    Showing {Math.min(visibleCount, script.moments.length)} of{" "}
+                    {script.moments.length} Moments. Frames load lazily as you scroll.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon="chevron-down"
+                    onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+                  >
+                    Show {Math.min(PAGE_SIZE, script.moments.length - visibleCount)} more
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : (
             <EmptyState
               icon="film"

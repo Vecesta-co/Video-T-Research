@@ -209,7 +209,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             onClick={toggleTheme}
             className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs text-muted transition hover:bg-surface-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
           >
             <span className="flex items-center gap-2">
               <Icon name={theme === "dark" ? "sun" : "moon"} className="h-4 w-4" />

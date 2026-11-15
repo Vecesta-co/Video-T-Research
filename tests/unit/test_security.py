@@ -28,11 +28,26 @@ from video_t_research.netguard import (
 )
 from video_t_research.pipeline.upload import MAX_UPLOAD_BYTES, UploadSession
 from video_t_research.providers.ollama import list_installed_models
-from video_t_research.server.app import create_app, is_allowed_origin
+from video_t_research.server.app import create_app, is_allowed_origin, pick_ui_directory
 from video_t_research.settings import AppSettings
 from video_t_research.utils.text import untrusted_block
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_fresh_checkout_ui_beats_stale_package_copy(tmp_path: Path) -> None:
+    repo = tmp_path / "web" / "dist"
+    package = tmp_path / "webdist"
+    repo.mkdir(parents=True)
+    package.mkdir()
+    (repo / "index.html").write_text("fresh", encoding="utf-8")
+    (package / "index.html").write_text("stale", encoding="utf-8")
+
+    assert pick_ui_directory(repo, package) == repo
+    (repo / "index.html").unlink()
+    assert pick_ui_directory(repo, package) == package
+    (package / "index.html").unlink()
+    assert pick_ui_directory(repo, package) is None
 
 
 def test_doctor_never_uses_bare_http_client(monkeypatch: pytest.MonkeyPatch) -> None:

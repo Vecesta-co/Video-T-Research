@@ -3,7 +3,7 @@
 
 /** Workspace screen: video, report, evidence, grounded chat, and mind map. */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp } from "../app-context";
 import {
@@ -22,6 +22,7 @@ import type {
   EntitiesPayload,
   FrameManifest,
   Job,
+  Moment,
   ResearchDoc,
   VideoScript,
 } from "../types";
@@ -78,6 +79,62 @@ function mindMapMarkdown(report: ResearchDoc | null): string {
   }
   return lines.join("\n");
 }
+
+const EMPTY_MOMENTS: Moment[] = [];
+
+/**
+ * The timeline is memoized because a long video can contain thousands of
+ * Moments. Without this, every tab switch re-renders two buttons per Moment.
+ */
+const MomentTimeline = memo(function MomentTimeline({
+  moments,
+  duration,
+  onSeek,
+}: {
+  moments: Moment[];
+  duration: number;
+  onSeek: (seconds: number) => void;
+}) {
+  return (
+    <>
+      <div className="relative mt-2 h-7 overflow-hidden rounded-md border border-line bg-surface-raised">
+        {moments.length ? (
+          moments.map((moment) => {
+            const left = duration > 0 ? (moment.t_start / duration) * 100 : 0;
+            const width = duration > 0 ? ((moment.t_end - moment.t_start) / duration) * 100 : 0;
+            return (
+              <button
+                key={moment.moment_id}
+                type="button"
+                onClick={() => onSeek(moment.t_start)}
+                style={{ left: `${left}%`, width: `${Math.max(width, 0.5)}%` }}
+                className="absolute inset-y-0 border-r border-background/80 bg-accent/15 transition hover:bg-accent/40 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                title={`${formatTime(moment.t_start)} · ${moment.moment_id}`}
+                aria-label={`Play moment at ${formatTime(moment.t_start)}`}
+              />
+            );
+          })
+        ) : (
+          <span className="absolute inset-0 grid place-items-center text-[10px] text-muted">
+            Moments appear after transcription
+          </span>
+        )}
+      </div>
+      {moments.length ? (
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+          {moments.map((moment) => (
+            <TimestampButton
+              key={moment.moment_id}
+              seconds={moment.t_start}
+              onSeek={onSeek}
+              label={`Play moment ${moment.moment_id} at ${formatTime(moment.t_start)}`}
+            />
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+});
 
 function EntityGraph({
   entities,
@@ -312,14 +369,14 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
     return map;
   }, [frames]);
 
-  const seek = (seconds: number) => {
+  const seek = useCallback((seconds: number) => {
     const video = videoRef.current;
     if (!video) {
       return;
     }
     video.currentTime = Math.max(0, seconds);
     void video.play().catch(() => undefined);
-  };
+  }, []);
 
   const seekMoment = (momentId: string) => {
     const moment = script?.moments.find((entry) => entry.moment_id === momentId);
@@ -480,41 +537,11 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                   {formatTime(0)} – {formatTime(duration)}
                 </span>
               </div>
-              <div className="relative mt-2 h-7 overflow-hidden rounded-md border border-line bg-surface-raised">
-                {script?.moments.length ? (
-                  script.moments.map((moment) => {
-                    const left = duration > 0 ? (moment.t_start / duration) * 100 : 0;
-                    const width = duration > 0 ? ((moment.t_end - moment.t_start) / duration) * 100 : 0;
-                    return (
-                      <button
-                        key={moment.moment_id}
-                        type="button"
-                        onClick={() => seek(moment.t_start)}
-                        style={{ left: `${left}%`, width: `${Math.max(width, 0.5)}%` }}
-                        className="absolute inset-y-0 border-r border-background/80 bg-accent/15 transition hover:bg-accent/40 focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                        title={`${formatTime(moment.t_start)} · ${moment.moment_id}`}
-                        aria-label={`Play moment at ${formatTime(moment.t_start)}`}
-                      />
-                    );
-                  })
-                ) : (
-                  <span className="absolute inset-0 grid place-items-center text-[10px] text-muted">
-                    Moments appear after transcription
-                  </span>
-                )}
-              </div>
-              {script?.moments.length ? (
-                <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-                  {script.moments.map((moment) => (
-                    <TimestampButton
-                      key={moment.moment_id}
-                      seconds={moment.t_start}
-                      onSeek={seek}
-                      label={`Play moment ${moment.moment_id}`}
-                    />
-                  ))}
-                </div>
-              ) : null}
+              <MomentTimeline
+                moments={script?.moments ?? EMPTY_MOMENTS}
+                duration={duration}
+                onSeek={seek}
+              />
             </div>
           </Card>
         </div>

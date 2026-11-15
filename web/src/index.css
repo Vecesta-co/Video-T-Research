@@ -114,4 +114,13 @@
   .toast {
     animation: toast-in 180ms ease-out;
   }
+
+  /*
+   * Browser-level virtualization for long evidence lists. Off-screen Moment
+   * cards skip layout and paint; the intrinsic size keeps the scrollbar stable.
+   */
+  .moment-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
+  }
 }
