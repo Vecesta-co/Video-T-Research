@@ -1,8 +1,102 @@
-# Status: v0.1.0 inspection
+# Status: v0.1.0 inspection and after-state
 
-> Phase A evidence report. Every claim below was checked by running the command
-> shown, on 2026-11-13. "Verified" means the command completed and its output was
-> inspected, not that the code looks plausible.
+> Phase A evidence report, followed by the after-state of the hardening pass.
+> Every claim below was checked by running the command shown. "Verified" means
+> the command completed and its output was inspected, not that the code looks
+> plausible.
+>
+> - **Before:** 2026-11-13, commit `09d4967`.
+> - **After:** 2026-11-14, either the final release commit or the commit named in
+>   each row. The after-state section records what changed and what is still
+>   blocked.
+
+## After-state (2026-11-14)
+
+The P0 and P1 gaps in section 4 were worked one commit at a time, each with a
+regression test. This table is the short version; the evidence follows.
+
+| Gap from section 4 | After-state | Evidence |
+| --- | --- | --- |
+| No real-model evidence | Still blocked: Ollama and models are absent, so no real-model number is claimed. The harness to produce it exists. | `scripts/smoke_real.py`; blocked rows in [BENCHMARKS.md](BENCHMARKS.md) |
+| No quality measurement | Fixed. `eval/` generates a two-minute talk, scores a real pipeline run, and CI gates citation validity. | `eval/run.py`, `eval/results/synthetic.json`, [QUALITY.md](QUALITY.md) |
+| yt-dlp/YouTube requirements | Fixed. Detection, runtime selection, `yt-dlp-ejs` check, opt-in cookies, redaction, and plain-language failure mapping. | `src/video_t_research/utils/ytdlp.py`, `tests/unit/test_ytdlp_helpers.py` |
+| `doctor` not actionable | Fixed. Every warning has a one-line platform fix; the summary is honest about missing models. | `vtr doctor --json`, [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
+| Release readiness not evidenced | Partly fixed. `docs/RELEASE_READINESS.md` exists with pass/fail evidence; Docker and CI remain blocked. | [RELEASE_READINESS.md](RELEASE_READINESS.md) |
+| Accessibility/network tests missing | Fixed. axe WCAG 2.2 AA on 5 screens × 3 viewports × 2 themes, plus a zero-external-request assertion. | `web/e2e/quality.spec.ts`, [UX.md](UX.md) |
+| Testing evidence thin | Fixed. Five random-order runs, Hypothesis properties, failure injection, mutation config, soak, 10 GB sparse upload. | [TESTING.md](TESTING.md) |
+| Adversarial audit missing | Fixed. pip-audit, Trivy, Bandit, Semgrep, gitleaks, SBOM, npm licences, file/line findings. | [AUDIT.md](AUDIT.md), `docs/audit/` |
+| Documentation incomplete | Fixed. Benchmarks, quality, testing, audit, UX, roadmap, troubleshooting, repo metadata, release readiness. | `docs/` |
+| UX states unverified | Fixed. Empty, failed, long-title, RTL, keyboard-only, and 2,000-Moment states are browser-tested with screenshots. | `docs/screenshots/ux/`, [UX.md](UX.md) |
+
+### Final gate
+
+```text
+$ .venv\Scripts\python.exe -m pytest -q
+317 passed, 1 skipped, 1 warning in 15.15s
+
+$ .venv\Scripts\python.exe -m ruff check src tests scripts eval
+All checks passed!
+
+$ .venv\Scripts\python.exe -m ruff format --check src tests scripts eval
+101 files already formatted
+
+$ .venv\Scripts\python.exe -m mypy src
+Success: no issues found in 53 source files
+
+$ npm --prefix web run build
+✓ built in ~5.4s
+
+$ cd web; npx playwright test
+12 passed (~2.1 min)
+```
+
+The one skip is the optional PDF export test; `fpdf2` is not installed in the
+default environment. Targeted coverage across pipeline, providers, store,
+export, synthesis, and QA is **84%**.
+
+### What the after-state proves
+
+- **Citations are verbatim.** Quotes must appear word-for-word in the cited
+  Moment transcript. A paraphrase or fabricated quote is dropped.
+  `synthesis.validate_report`, plus Hypothesis and unit tests.
+- **The UI is local-only.** The browser test fails on any request outside the
+  local origin, and the server sends `script-src 'self'` and `font-src 'self'`.
+- **Long videos stay usable.** A 2,000-Moment, three-hour Workspace mounts 50
+  cards, virtualizes off-screen cards, lazy-loads frames, and keeps every measured
+  interaction under 100 ms.
+- **Dependencies are clean.** No known Python or npm vulnerabilities after the
+  KaTeX override; secret scans are clean; the SBOM and licence list are
+  committed.
+- **Failures stay explainable.** `doctor`, URL ingest, provider failures, and job
+  errors map to plain language with a fix.
+
+### What the after-state still does not prove
+
+These are the same honest limits as before, narrowed but not gone:
+
+- No real Ollama, Gemini, OpenAI, NVIDIA, or DeepSeek call was made.
+- No real YouTube video was downloaded end to end after the yt-dlp changes;
+  extraction behaviour was unit-tested with mocked subprocess output.
+- No Docker image was built or run: the daemon is not running on this machine.
+- CI has never executed on GitHub, so the Ubuntu/macOS/Windows matrix is
+  unverified.
+- Mutation testing is configured but has not run locally; native Windows is
+  unsupported.
+- The full two-hour real-model soak has not run. Only the 60-second memory soak
+  and a three-hour UI mock exist.
+- Real-video quality has not been scored; `eval/videos/` needs user-supplied
+  videos and ground truth.
+
+Anything not measured is labelled **not run** in [BENCHMARKS.md](BENCHMARKS.md)
+and treated as **NOT READY** in [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
+---
+
+## Phase A snapshot (2026-11-13, before the hardening pass)
+
+> The rest of this page is the original inspection. It is kept because the
+> before/after contrast is evidence that the gaps were real, and because it names
+> the commands that found them.
 
 ## Environment used for this report
 

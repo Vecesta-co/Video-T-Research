@@ -70,9 +70,11 @@ numbers).
 
 `ResearchDoc` is the report. Chapters, quotes, claims, takeaways, timeline entries,
 numbers, action items, open questions, and FAQ entries reference Moment IDs.
-Synthesis validates every reference against the Script and drops unsupported
-content rather than emitting an unciteable statement. `Answer` does the same for
-QA citations, and the API only returns citations that resolve to a Moment.
+Synthesis validates every reference against the Script. A quote must also appear
+word-for-word in the cited Moment transcript, ignoring case, punctuation, and
+whitespace. Unsupported content is dropped rather than emitted as an unciteable
+statement. `Answer` does the same for QA citations, and the API only returns
+citations that resolve to a Moment.
 
 ## 4. Modules
 
@@ -81,7 +83,7 @@ QA citations, and the API only returns citations that resolve to a Moment.
 | `cli` | Argparse commands, console progress, exit codes |
 | `settings` | Layered pydantic-settings, user config, key paths |
 | `hardware` | CPU/RAM/GPU detection and profile resolution |
-| `doctor` | Environment checks and model pull commands |
+| `doctor` | Environment checks (ffmpeg, yt-dlp runtime, models, cookies) and model pull commands |
 | `netguard` | Offline transport and URL/SSRF validation |
 | `keys` | Keyring lookup with owner-only fallback |
 | `providers` | Protocol adapters, presets, registry, deterministic fakes |
@@ -91,7 +93,7 @@ QA citations, and the API only returns citations that resolve to a Moment.
 | `qa` | Hybrid retrieval, RRF, answer synthesis, citation validation |
 | `export` | Markdown/HTML/JSON/Obsidian/SRT/VTT/PDF exporters |
 | `server` | FastAPI app, routes, uploads, SSE, background runner |
-| `utils` | ffmpeg discovery, paths, text, timecodes |
+| `utils` | ffmpeg discovery, paths, text, timecodes, yt-dlp runtime helpers |
 
 Dependency direction is `cli`/`server` → `pipeline`/`qa`/`synthesis` → `store` →
 `providers`/`utils`. Lower layers do not import upper layers.
@@ -201,6 +203,7 @@ Development commands:
 - build: `npm --prefix web run build`
 - typecheck: `npm --prefix web run lint`
 - browser smoke: `npm --prefix web run test:e2e`
+- quality gate: `cd web && npx playwright test quality.spec.ts --project=chromium`
 - bundle into the Python package: `uv run python scripts/bundle_ui.py`
 
 The app uses a small hash router (`#/`, `#/processing/:id`, `#/workspace/:id`,
@@ -210,14 +213,21 @@ renders `report.chart_data`; Markmap renders the report's Markdown mind map.
 Playwright runs against the built app and a real local API using fake providers,
 an isolated `.e2e-data` folder, and desktop plus mobile Chromium profiles.
 
+The evidence list paginates 50 Moments at a time, uses `content-visibility: auto`
+for off-screen cards, and lazy-loads frames. Timeline and card components are
+memoized so a three-hour, 2,000-Moment script stays responsive. See
+[UX.md](UX.md) for the measured budget.
+
 ## 11. Security invariants
 
 - Loopback binding by default; non-loopback requires an explicit flag/config.
 - Offline mode rejects every non-loopback provider request before transmission.
 - URL ingest accepts only `http(s)` without credentials and blocks special-use
-  destinations (including shared address space) unless allow-listed.
-- Keys are never logged, stored in artifacts, or returned unmasked; the yt-dlp
-  child process receives a scrubbed environment.
+  destinations (including shared address space) unless allow-listed. yt-dlp runs
+  with a scrubbed environment; browser cookies are an opt-in selector, never
+  copied or logged.
+- Requests whose `Origin` is not a loopback origin are rejected before routing.
+- Keys are never logged, stored in artifacts, or returned unmasked.
 - Downloader and model output are untrusted: argument lists, path containment,
   escaped prompt delimiters, Pydantic validation, and citation checks apply.
 - Uploads are size-capped and exports reject evidence paths outside the job root.
@@ -227,10 +237,15 @@ an isolated `.e2e-data` folder, and desktop plus mobile Chromium profiles.
 
 - `ruff check` and `ruff format --check`.
 - `mypy --strict` on `src/`.
-- `pytest` offline by default, with deterministic fake providers.
-- Coverage gate of 80% on `pipeline`, `providers`, and `store`.
-- CI matrix: Ubuntu/macOS/Windows × Python 3.11/3.12, lint/type checks on one
-  job, and a dependency-licence report artifact.
+- `pytest` offline by default, with deterministic fake providers, five
+  random-order runs, Hypothesis properties, and failure injection.
+- Coverage gate of 80% on `pipeline`, `providers`, `store`, `export`,
+  `synthesis`, and `qa`.
+- CI matrix: Ubuntu/macOS/Windows × Python 3.11/3.12, lint/type/coverage on one
+  job, a web build, a synthetic quality gate, a mutation job, and a
+  dependency-licence artifact.
 - `tsc --noEmit` and `vite build`.
-- Playwright smoke against the built SPA and local API.
+- Playwright smoke plus a quality gate for network isolation, axe WCAG 2.2 AA,
+  responsive/theme screenshots, edge states, keyboard flow, and a 2,000-Moment
+  performance budget.
 - `make build` produces a wheel/sdist containing the bundled UI and sample.

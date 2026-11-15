@@ -21,6 +21,8 @@ You need Python 3.11+, [uv](https://docs.astral.sh/uv/), and ffmpeg/ffprobe on
 `PATH`. This path uses deterministic fake providers, so it needs no Ollama and no
 network:
 
+**macOS / Linux**
+
 ```bash
 git clone https://github.com/OWNER/Video-T-Research.git
 cd Video-T-Research
@@ -28,16 +30,35 @@ uv sync --all-groups
 VTR_FAKE_PROVIDERS=1 uv run vtr run samples/sample.mp4 --out exports/demo
 ```
 
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/OWNER/Video-T-Research.git
+cd Video-T-Research
+uv sync --all-groups
+$env:VTR_FAKE_PROVIDERS = "1"
+uv run vtr run samples/sample.mp4 --out exports/demo
+```
+
+**Windows cmd.exe**
+
+```bat
+set VTR_FAKE_PROVIDERS=1
+uv run vtr run samples/sample.mp4 --out exports/demo
+```
+
 That command runs ingest, ffprobe, audio, frames, transcription, Moments, vision,
 synthesis, indexing, and every core export. You should see a finished report and
 a list of files under `exports/demo/`.
 
-On PowerShell:
+Install ffmpeg first if `vtr doctor` cannot find it:
 
-```powershell
-$env:VTR_FAKE_PROVIDERS = "1"
-uv run vtr run samples/sample.mp4 --out exports/demo
-```
+| Platform | Command |
+| --- | --- |
+| Windows | `winget install Gyan.FFmpeg` |
+| macOS | `brew install ffmpeg` |
+| Debian / Ubuntu | `sudo apt install ffmpeg` |
+| Fedora | `sudo dnf install ffmpeg` |
 
 Open the local workspace:
 
@@ -102,7 +123,30 @@ hosted service, analytics, crash reporting, or update ping.
 | ![Job library](docs/screenshots/library.png) | ![Model slots](docs/screenshots/settings.png) |
 
 Screenshots are captured with Playwright against the bundled app and the
-deterministic sample fixture.
+deterministic sample fixture. Responsive and themed captures for every screen are
+in [`docs/screenshots/ux/`](docs/screenshots/ux/).
+
+## Documentation
+
+| Page | What it answers |
+| --- | --- |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Measured timings, memory, and exactly what is **not run** |
+| [docs/QUALITY.md](docs/QUALITY.md) | Citation, chapter, vision, and hallucination metrics |
+| [docs/UX.md](docs/UX.md) | Responsive, accessibility, privacy, keyboard, and performance evidence |
+| [docs/TESTING.md](docs/TESTING.md) | Random-order runs, coverage, failure injection, soak, mutation |
+| [docs/AUDIT.md](docs/AUDIT.md) | Adversarial audit with file/line references and scan evidence |
+| [docs/MODELS.md](docs/MODELS.md) | Profiles, model sizes, overrides, and tuning |
+| [docs/PROVIDERS.md](docs/PROVIDERS.md) | Every adapter, base URL, capability, and setup |
+| [docs/PRIVACY.md](docs/PRIVACY.md) | Exactly what stays local and what a cloud slot receives |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | One-line fixes for common failures |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Work beyond v0.1 and what is deliberately out of scope |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, and invariants |
+
+The short version of the current state: the local pipeline, citations, exports,
+UI, and audit are tested and working; real-model quality, Docker, CI on three
+operating systems, and a full two-hour run are **not yet demonstrated** on this
+machine. [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) is the pass/fail
+record.
 
 ## What works today
 
@@ -322,6 +366,78 @@ The full statement, including exactly what a cloud slot receives, is in
 It is not a replacement for watching a video when nuance matters. It is a way to
 find the exact minute and frame that does.
 
+## Limitations
+
+These are real limits of v0.1.0, not roadmap wishes:
+
+- **Real-model quality is unmeasured here.** The shipped pipeline supports
+  Ollama and cloud slots, but this release was verified with deterministic fake
+  providers. Model accuracy depends on the model you choose.
+- **YouTube extraction is fragile by nature.** It depends on yt-dlp, a
+  JavaScript runtime, and sometimes `yt-dlp-ejs`. `vtr doctor` checks all three.
+  Sites that require a login, DRM, or region access are not supported; download
+  the file yourself and upload it.
+- **The CLI and API are single-user.** The server binds to loopback and has no
+  accounts. Do not expose it to a network.
+- **No speaker diarization.** Two-person conversations are transcribed, not
+  separated by speaker.
+- **Windows key-file permissions are inherited.** The OS keyring is used when
+  available; the fallback file relies on profile ACLs.
+- **The web bundle is one 1.4 MB chunk.** It works, but code splitting is in the
+  roadmap.
+- **Only Chromium is in the browser gate.** Firefox and WebKit are not tested in
+  CI.
+- **No real Docker or CI run is claimed.** Both are blocked on this machine and
+  are marked **not run** in the release record.
+
+## FAQ
+
+**Does anything leave my machine?**
+Not unless you set a cloud provider for a slot **and** set `VTR_OFFLINE=false`.
+The default is local faster-whisper plus Ollama. There is no telemetry. See
+[docs/PRIVACY.md](docs/PRIVACY.md).
+
+**Do I need a GPU?**
+No. The `lite` profile runs on CPU with 8–12 GB RAM. A GPU makes vision and
+reasoning much faster. [docs/BENCHMARKS.md](docs/BENCHMARKS.md) lists what was
+actually measured and what was not.
+
+**Do I need Ollama?**
+For real transcription and reports, yes: the default `vision`, `reasoning`, and
+`embedding` slots use Ollama. The fake-provider quickstart needs nothing beyond
+ffmpeg. Cloud providers can replace Ollama per slot.
+
+**Can I use it completely offline?**
+Yes. Install ffmpeg and the models once, then keep `VTR_OFFLINE=true`. URL ingest
+and cloud slots are disabled by design.
+
+**How accurate are the citations?**
+Every retained claim and quote must reference an existing Moment; a quote must
+also appear verbatim in that Moment's transcript. Paraphrases and fabricated
+quotes are dropped. The synthetic gate reports citation validity 1.000; real
+videos are measured in [docs/QUALITY.md](docs/QUALITY.md).
+
+**Can I export into my notes app?**
+Yes: Markdown with images, self-contained HTML, JSON, an Obsidian vault, SRT,
+VTT, and optional PDF.
+
+**Why did a claim disappear from my report?**
+Because it could not be tied to evidence. This is the central guarantee, not a
+bug. Check the transcript and the Reasoning model.
+
+**Can I process a two-hour lecture?**
+Yes, but it is slower and uses more disk. The UI is tested with 2,000 Moments and
+a three-hour video; the full two-hour real-model pipeline soak is still **not
+run**.
+
+**Does it download YouTube videos?**
+Only when you give it a public URL you have the right to process. Browser
+cookies for a signed-in session are opt-in and off by default. The manual
+download-and-upload path always works.
+
+**What is the licence?**
+Apache-2.0, copyright 2026 Vansh Dhawan (Vecesta.co).
+
 ## Roadmap
 
 - Cloud speech providers and speaker diarization.
@@ -330,7 +446,8 @@ find the exact minute and frame that does.
 - Optional visual embedding search.
 - A signed desktop build.
 
-Planned work is tracked in [docs/TODO.md](docs/TODO.md). Shipped scope and
+Planned work and its blockers are in [docs/ROADMAP.md](docs/ROADMAP.md). Audit
+findings and small defects are in [docs/TODO.md](docs/TODO.md). Shipped scope and
 milestones are in [docs/PLAN.md](docs/PLAN.md).
 
 ## Development
@@ -374,7 +491,22 @@ npm --prefix web run test:e2e
 
 They exercise upload, ingest, transcription, Moments, vision, synthesis, report
 rendering, evidence search, streamed chat, mind map, library, settings, and the
-theme toggle at desktop and mobile sizes.
+theme toggle at desktop and mobile sizes. The quality gate adds network
+isolation, axe WCAG AA, responsive/theme screenshots, edge states, and a
+2,000-Moment performance budget:
+
+```bash
+cd web
+npx playwright test quality.spec.ts --project=chromium
+```
+
+Quality metrics and audit checks:
+
+```bash
+uv run python eval/run.py --case synthetic-talk --data-dir eval/.runs
+uv run python scripts/soak.py --seconds 60
+uv run python scripts/licenses.py
+```
 
 ## Docker
 
@@ -413,14 +545,15 @@ docs/           Architecture, providers, models, privacy, plan, audit, credits
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the component overview,
-[docs/MODELS.md](docs/MODELS.md) for profiles, and [docs/TODO.md](docs/TODO.md)
-for the audit and launch checklist.
+[docs/MODELS.md](docs/MODELS.md) for profiles, and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
+for fixes. Release status is in [docs/STATUS.md](docs/STATUS.md) and
+[docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md).
 
 ## Security
 
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
-Please do not open a public issue for a security report. The v0.1 hostile audit
-and its fixes are documented in [docs/TODO.md](docs/TODO.md).
+Please do not open a public issue for a security report. The v0.1 hostile audit,
+its fixes, and the remaining risk are documented in [docs/AUDIT.md](docs/AUDIT.md).
 
 ## License
 

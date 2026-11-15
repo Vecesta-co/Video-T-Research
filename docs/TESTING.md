@@ -14,6 +14,7 @@ otherwise.
 | `tests/unit/test_properties.py` | Seeded deterministic property checks for time alignment and chunk merging. |
 | `tests/unit/test_hypothesis_properties.py` | Hypothesis search for evidence invariants (citations, chapter bounds, Moment bounds). |
 | `web/e2e/smoke.spec.ts` | Playwright browser flow. |
+| `web/e2e/quality.spec.ts` | Network isolation, axe WCAG AA, responsive/themed screenshots, edge states, keyboard flow, and 2,000-Moment performance. |
 | `scripts/soak.py` | Two-hour synthetic memory soak (opt-in). |
 | `eval/` | Quality metrics; see `docs/QUALITY.md`. |
 
@@ -26,7 +27,7 @@ uv run pytest -q
 Latest result:
 
 ```text
-310 passed, 1 skipped, 1 warning in 12.7s
+317 passed, 1 skipped, 1 warning in 15.15s
 ```
 
 The skip is the optional PDF export test; `fpdf2` is not installed in the
@@ -45,18 +46,19 @@ All three pass.
 ## Random-order runs
 
 `pytest-randomly` is a development dependency and runs automatically. Five
-consecutive runs on 2026-11-14:
+consecutive runs on 2026-11-14 with explicit seeds:
 
 | Run | Seed | Result |
 | ---: | ---: | --- |
-| 1 | 655512817 | 310 passed, 1 skipped |
-| 2 | 2582528468 | 310 passed, 1 skipped |
-| 3 | 3314179958 | 310 passed, 1 skipped |
-| 4 | 776153353 | 310 passed, 1 skipped |
-| 5 | 2253392561 | 310 passed, 1 skipped |
+| 1 | 111 | 317 passed, 1 skipped |
+| 2 | 222 | 317 passed, 1 skipped |
+| 3 | 333 | 317 passed, 1 skipped |
+| 4 | 444 | 317 passed, 1 skipped |
+| 5 | 555 | 317 passed, 1 skipped |
 
-Earlier runs with seeds `3972882343` and `2956595819` failed six URL tests.
-The cause was order-dependent and is fixed (see below).
+Five earlier unseeded runs were also green. Earlier work with seeds
+`3972882343` and `2956595819` failed six URL tests; the cause was order-dependent
+and is fixed (see below).
 
 To reproduce a run:
 
@@ -137,8 +139,8 @@ and `pipeline/scenes.py` (64%); the rest are above 80%.
 - **Silent video**: `test_silent_video_gets_visual_only_moments`.
 - **Zero/negative durations**: `test_zero_duration_has_no_moments` and the
   audio planning properties.
-- **Long titles / RTL / empty states**: browser coverage is tracked separately
-  in `docs/AUDIT.md` and the UX pass; not all of these have browser tests yet.
+- **Long titles / RTL / empty states**: covered in the browser by
+  `web/e2e/quality.spec.ts`; see [UX.md](UX.md).
 
 ## Soak
 
@@ -151,15 +153,12 @@ uv run python scripts/soak.py
 A 60-second confidence run on 2026-11-14:
 
 ```text
-seconds: 60.0
-iterations: 2855
-growth_mb: 0.033
-max_growth_mb: 24.0
-passed: true
+soak: 3033 iterations over 60.0s, retained growth 0.01 MB (limit 24.00 MB) -> PASS
 ```
 
-The 3-hour media soak and a 2,000-Moment browser session are not yet run; they
-are tracked in `docs/TODO.md`.
+The full two-hour real-model soak and the three-hour media soak have not run.
+The browser side has a separate 2,000-Moment, three-hour UI test in
+`web/e2e/quality.spec.ts`; see [UX.md](UX.md).
 
 ## Mutation testing
 

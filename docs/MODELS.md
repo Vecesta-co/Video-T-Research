@@ -30,6 +30,12 @@ Profiles are defined in [`src/video_t_research/profiles.yaml`](../src/video_t_re
 Approximate download sizes (Ollama tags move; treat these as planning numbers,
 not guarantees):
 
+These profiles are a **selection guide** based on model memory needs. Only the
+`lite` profile on an 8 GB CPU-only machine was exercised for this release, and
+with deterministic fake providers for the quality run. Real-model timings are
+listed as **not run** in [BENCHMARKS.md](BENCHMARKS.md); do not read the table as
+a measured speed claim.
+
 | Model | Approx. size |
 | --- | ---: |
 | `qwen3:1.7b` | 1–2 GB |

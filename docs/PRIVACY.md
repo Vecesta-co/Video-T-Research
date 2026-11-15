@@ -51,7 +51,8 @@ Only two features can send data off the machine, and both are explicit:
    you allow-list them. Browser cookies are **off by default**; if you enable the
    opt-in selector, yt-dlp reads the chosen browser profile locally and sends
    only the cookies that host would already receive. The app never logs, copies,
-   or stores cookie contents.
+   or stores cookie contents. The setting is a browser selector such as `firefox`
+   or `chrome:Default`, not a cookie file.
 2. **Cloud model slots.** If you set a cloud provider and disable offline mode,
    that provider receives the content required for its slot:
    - speech: audio chunks,
