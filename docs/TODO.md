@@ -28,6 +28,8 @@ Seven categories were reviewed against the source at the v0.1.0 release:
 | High | yt-dlp inherited the full environment, including cloud API keys and `VTR_*` secrets. `pipeline/url.py:51` | Build a scrubbed subprocess environment that drops `*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, and `VTR_*`. `pipeline/url.py:54`, `pipeline/url.py:210` | `test_ytdlp_subprocess_does_not_receive_secrets` |
 | High | Exports resolved absolute frame paths even when no job root was supplied, allowing any readable image on disk to be copied into an export. `export.py:139` | Reject absolute evidence paths when `job_dir is None`. `export.py:148` | `test_absolute_frame_paths_are_rejected_without_a_job_root` |
 | Medium | Uploads had no upper bound, so a local client could fill the disk with one resumable session. `pipeline/upload.py` | Enforce a 32 GiB per-upload cap at create and append time. `pipeline/upload.py:33`, `:84`, `:139` | `test_upload_size_is_capped` |
+| Low | `katex@0.16.47`, pulled transitively through `markmap-lib`, carried CVE-2026-103923 (prototype-pollution XSS). | Pin `katex@^0.19.1` with an npm `overrides` entry; rebuild and re-scan. `web/package.json:26` | `npm run build`, Trivy npm scan, Playwright smoke |
+| Low | A stale `src/video_t_research/webdist` copy shadowed a fresh `web/dist` build in a source checkout, so the browser could run old code during audits. `server/app.py:148` | Prefer the checkout build, then the packaged copy; extracted and tested `pick_ui_directory`. `server/app.py:148` | `test_fresh_checkout_ui_beats_stale_package_copy` |
 
 All fixes were made with a failing test first where practical. The full gate
 (`pytest` with coverage, `ruff`, `ruff format --check`, `mypy`) passes locally on

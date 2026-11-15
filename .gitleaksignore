@@ -1,0 +1,3 @@
+# False positive: a deliberately fake credential used to test key redaction.
+# tests/unit/test_keys.py marks it with `# noqa: S105`.
+28d6a779fb007643bb1406078e2f5bebe084aae1:tests/unit/test_keys.py:generic-api-key:28
