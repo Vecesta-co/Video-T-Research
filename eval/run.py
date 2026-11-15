@@ -388,7 +388,11 @@ def run_case(case: dict[str, Any], args: argparse.Namespace) -> CaseResult:
     """Run one case through the pipeline and compute every metric."""
     video = ROOT / str(case["video"])
     truth_path = ROOT / str(case["ground_truth"])
-    result = CaseResult(name=str(case["name"]), status="pending", video=str(video))
+    result = CaseResult(
+        name=str(case["name"]),
+        status="pending",
+        video=video.relative_to(ROOT).as_posix() if video.is_relative_to(ROOT) else str(video),
+    )
     if not video.is_file():
         result.status = "skipped"
         result.notes.append(f"video not found: {video}")
