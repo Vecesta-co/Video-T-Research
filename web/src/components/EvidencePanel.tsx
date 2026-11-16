@@ -12,7 +12,7 @@ import { Icon } from "./Icons";
 import { Badge, Button, Card, EmptyState, ProgressBar, Spinner, TimestampButton } from "./ui";
 
 /** Cards rendered before the user asks for more; keeps 2,000-Moment jobs fast. */
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 25;
 
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) {

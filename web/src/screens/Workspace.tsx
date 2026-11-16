@@ -711,8 +711,11 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
         tabIndex={0}
         className="focus-visible:outline-none"
       >
-        {tab === "report" ? (
-          report && script ? (
+        {/* Keep every panel mounted. Switching tabs must not rebuild the evidence
+            cards or reset an in-progress question; `hidden` removes the inactive
+            panel from layout and the accessibility tree. */}
+        <div hidden={tab !== "report"}>
+          {report && script ? (
             <ReportView
               report={report}
               script={script}
@@ -742,11 +745,11 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                 </div>
               }
             />
-          )
-        ) : null}
+          )}
+        </div>
 
-        {tab === "evidence" ? (
-          script ? (
+        <div hidden={tab !== "evidence"}>
+          {script ? (
             <EvidencePanel
               jobId={jobId}
               script={script}
@@ -764,10 +767,10 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                 </Button>
               }
             />
-          )
-        ) : null}
+          )}
+        </div>
 
-        {tab === "ask" ? (
+        <div hidden={tab !== "ask"}>
           <AskPanel
             jobId={jobId}
             sourceName={job.source_name}
@@ -775,9 +778,9 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
             script={script}
             onSeek={seek}
           />
-        ) : null}
+        </div>
 
-        {tab === "map" ? (
+        <div hidden={tab !== "map"}>
           <div className="space-y-5">
             {markdown ? (
               <MindMap markdown={markdown} />
@@ -824,7 +827,7 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
               </div>
             ) : null}
           </div>
-        ) : null}
+        </div>
       </div>
     </div>
   );

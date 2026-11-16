@@ -64,7 +64,12 @@ test.describe("Video-T-Research smoke", () => {
     await page.getByLabel("Search evidence").fill("Revenue");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("heading", { name: /result/ })).toBeVisible();
-    await expect(page.getByText(/Revenue grew 42 percent/).first()).toBeVisible();
+    await expect(
+      page
+        .locator("#panel-evidence > div:not([hidden])")
+        .getByText(/Revenue grew 42 percent/)
+        .first(),
+    ).toBeVisible();
 
     await page.getByRole("tab", { name: /Ask/ }).click();
     await page.getByLabel("Question").fill("What did revenue do in the briefing?");

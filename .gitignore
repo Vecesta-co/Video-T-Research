@@ -73,6 +73,7 @@ weights/
 *.mp3
 *.ogg
 !samples/sample.mp4
+!docs/screenshots/demo.webm
 
 # Secrets and local configuration
 .env
