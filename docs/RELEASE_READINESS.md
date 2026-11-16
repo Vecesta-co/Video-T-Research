@@ -43,8 +43,8 @@ was run or an explicit **not run**.
 | Bandit / Semgrep | 0 high, 0 true-positive medium | `docs/audit/bandit.json`, `docs/audit/semgrep.json` |
 | npm production licences | 118 packages, all permissive | `docs/audit/npm-licenses.json` |
 | `docker compose config` | valid | `docker compose config --quiet` → exit 0 |
-| Wheel | 2,530,789 bytes | `dist/video_t_research-0.1.0-py3-none-any.whl` |
-| Sdist | 10,878,368 bytes | `dist/video_t_research-0.1.0.tar.gz` |
+| Wheel | 2,531,443 bytes | `dist/video_t_research-0.1.0-py3-none-any.whl` |
+| Sdist | 13,751,891 bytes | `dist/video_t_research-0.1.0.tar.gz` |
 | Clean wheel install | pass | `uv venv` + `uv pip install` in `%TEMP%\opencode\vtr-release-venv` |
 | Installed `video-t-research serve` | HTTP 200, `/api/health` = `ok` 0.1.0, UI served | curl-equivalent from PowerShell |
 | Installed full job | exit 0, 13 export files | `video-t-research run samples\sample.mp4 --out …` |
@@ -121,8 +121,8 @@ Screenshots: `docs/screenshots/` (hero, product screens) and
 `docs/screenshots/ux/` (34 responsive/theme/edge captures). Social image:
 `docs/screenshots/social-preview.png` at 1280×640.
 
-No scripted screen recording exists. It is listed in [ROADMAP.md](ROADMAP.md) as
-half a day of work; the still screenshots are current.
+A 22.7-second scripted tour is at `docs/screenshots/demo.webm` (2.9 MB), produced by
+`web/scripts/record-demo.mjs` against the fake-provider server.
 
 ## Repository and release steps
 
@@ -176,7 +176,7 @@ preview is a web-UI upload, not a `gh` command.
 - [ ] Real evaluation videos scored
 - [ ] Two-hour real-model soak
 - [ ] Social preview uploaded and repository created
-- [ ] Nothing pushed or published (intentional)
+- [x] Nothing pushed or published (intentional)
 
 ## Recommendation
 
