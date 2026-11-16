@@ -147,8 +147,11 @@ gh release create v0.1.0 \
   dist/video_t_research-0.1.0-py3-none-any.whl \
   dist/video_t_research-0.1.0.tar.gz
 
-# 4. Verify the tag workflow.
+# 4. Verify the tag workflow. It runs the tests, builds the wheel and sdist,
+#    attaches them to the release, publishes a multi-arch GHCR image with SBOM
+#    and provenance, and smoke-tests the image's /api/health.
 gh run list --workflow release.yml
+docker pull ghcr.io/owner/video-t-research:0.1.0
 ```
 
 Do not run step 1 until the blockers above are accepted or cleared. The social

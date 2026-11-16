@@ -150,9 +150,14 @@ The social preview cannot be set with `gh`; it is a web-UI upload.
 
 ## First release
 
-The tag workflow builds, tests, and attaches artifacts. If it is configured for
-PyPI, add a trusted publisher for `OWNER/Video-T-Research`, workflow
-`.github/workflows/release.yml`, environment `pypi`.
+The tag workflow runs the test suite, builds the wheel and sdist, attaches them to
+the GitHub release, publishes a multi-arch image to
+`ghcr.io/OWNER/video-t-research` with BuildKit SBOM and max-mode provenance plus a
+GitHub attestation, and smoke-tests the published image's `/api/health` before the
+job passes. If it is configured for PyPI, add a trusted publisher for
+`OWNER/Video-T-Research`, workflow `.github/workflows/release.yml`, environment
+`pypi`. The image job needs `packages: write`; the repository token has it by
+default, but an organisation policy can block it.
 
 ```bash
 gh release create v0.1.0 \
@@ -167,7 +172,7 @@ Verify after the workflow:
 ```bash
 gh run list --workflow release.yml
 gh release view v0.1.0
-docker pull ghcr.io/OWNER/video-t-research:0.1.0
+docker pull ghcr.io/owner/video-t-research:0.1.0   # image names must be lowercase
 ```
 
 ## What the first visitor sees

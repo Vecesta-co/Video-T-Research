@@ -17,9 +17,10 @@ These are release-quality gaps, not missing features. None blocks the local
 | Two-hour pipeline soak with real models | Proves flat memory on a real workload, not a 60-second loop | 4 hours unattended | A 2-hour source and models |
 | Docker build and full job on a machine with a running daemon | The image is written and `compose config` validates, but it has never run | 2 hours | Docker Desktop cannot start on the build machine |
 | CI green on Ubuntu/macOS/Windows × 3.11/3.12 | The matrix is committed but has never executed | 1 hour after first push | No remote |
-| Tag workflow dry run | Tests, build, release, optional PyPI, GHCR provenance | 2 hours | No remote and no credentials |
+| Tag workflow dry run | Tests, build, release, optional PyPI, GHCR image with SBOM/provenance and a health smoke test are all written but have never executed | 2 hours | No remote and no credentials |
 | Pin every GitHub Action to a commit SHA | A moved tag can run arbitrary code with release credentials | 1 hour | Requires network to resolve SHAs |
 | Mutation testing in CI (`mutmut` on moments + citation validator) | Stronger than line coverage for the two invariants that matter | 2 hours | CI job exists but has not run; native Windows unsupported |
+| arm64 container image | The release image is `linux/amd64` only; the speech extra has no verified arm64 build | 4 hours | No arm64 runner or Apple Silicon build tested |
 
 ## Correctness and hardening
 
