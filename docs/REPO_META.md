@@ -138,7 +138,7 @@ Then in the web UI:
    `docs/screenshots/social-preview.png` (1280 × 640).
 2. **Settings → General → Features**: Issues on; Discussions optional; Wiki off;
    Projects optional.
-3. **Settings → Branches**: protect `main`; require the six CI jobs, one review,
+3. **Settings → Branches**: protect `main`; require all CI jobs, one review,
    and no force pushes.
 4. **Settings → Code security**: enable Dependabot alerts and security updates,
    secret scanning, push protection, and CodeQL (the workflow is committed).

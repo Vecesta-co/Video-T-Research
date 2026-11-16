@@ -32,7 +32,7 @@ regression test. This table is the short version; the evidence follows.
 
 ```text
 $ .venv\Scripts\python.exe -m pytest -q
-317 passed, 1 skipped, 1 warning in 15.15s
+318 passed, 1 skipped, 1 warning in 22.46s
 
 $ .venv\Scripts\python.exe -m ruff check src tests scripts eval
 All checks passed!
@@ -47,7 +47,7 @@ $ npm --prefix web run build
 ✓ built in ~5.4s
 
 $ cd web; npx playwright test
-12 passed (~2.1 min)
+14 passed (~2.5 min)
 ```
 
 The one skip is the optional PDF export test; `fpdf2` is not installed in the
@@ -61,7 +61,7 @@ export, synthesis, and QA is **84%**.
   `synthesis.validate_report`, plus Hypothesis and unit tests.
 - **The UI is local-only.** The browser test fails on any request outside the
   local origin, and the server sends `script-src 'self'` and `font-src 'self'`.
-- **Long videos stay usable.** A 2,000-Moment, three-hour Workspace mounts 50
+- **Long videos stay usable.** A 2,000-Moment, three-hour Workspace mounts 25
   cards, virtualizes off-screen cards, lazy-loads frames, and keeps every measured
   interaction under 100 ms.
 - **Dependencies are clean.** No known Python or npm vulnerabilities after the

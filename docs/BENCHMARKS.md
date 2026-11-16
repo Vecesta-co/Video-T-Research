@@ -84,13 +84,13 @@ The three low scores are expected fake-provider limits, explained in
 A mocked finished job drives the real Workspace. Measured from click to second
 rendered frame after one warm-up switch; gate is 100 ms.
 
-| Interaction | Measured (ms) |
+| Interaction | Median (ms, 3 samples) |
 | --- | ---: |
-| Report → Evidence tab | 49–82 |
-| Evidence → Report tab | 39–70 |
-| Report → Ask tab | 47–50 |
-| Seek to a Moment at 2 h 59 m | 22–59 |
-| "Show 50 more" evidence cards | 42–70 |
+| Report → Evidence tab | 47–61 |
+| Evidence → Report tab | 65–83 |
+| Report → Ask tab | 17–56 |
+| Seek to a Moment at 2 h 59 m | 4–30 |
+| "Show 25 more" evidence cards | 42–57 |
 
 Full method and matrix: [UX.md](UX.md).
 
@@ -103,10 +103,10 @@ Full method and matrix: [UX.md](UX.md).
 
 | Metric | Result |
 | --- | ---: |
-| Python suite | 317 passed, 1 skipped in 15.15 s |
+| Python suite | 318 passed, 1 skipped in 22.46 s |
 | Skip reason | optional `fpdf2` extra not installed |
 | 60-second soak | 3,033 iterations, 0.01 MB retained growth (limit 24 MB), pass |
-| Playwright suite | 12 passed in 2.1 min |
+| Playwright suite | 14 passed in 2.5 min |
 | Web build | ~5 s; main chunk 1.42 MB, 448 KB gzip |
 
 The skipped PDF test runs in CI where the `pdf` extra is installed. The main

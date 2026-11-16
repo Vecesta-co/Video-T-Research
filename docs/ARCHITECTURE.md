@@ -213,7 +213,7 @@ renders `report.chart_data`; Markmap renders the report's Markdown mind map.
 Playwright runs against the built app and a real local API using fake providers,
 an isolated `.e2e-data` folder, and desktop plus mobile Chromium profiles.
 
-The evidence list paginates 50 Moments at a time, uses `content-visibility: auto`
+The evidence list paginates 25 Moments at a time, uses `content-visibility: auto`
 for off-screen cards, and lazy-loads frames. Timeline and card components are
 memoized so a three-hour, 2,000-Moment script stays responsive. See
 [UX.md](UX.md) for the measured budget.

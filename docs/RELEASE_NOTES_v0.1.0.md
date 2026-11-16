@@ -9,6 +9,15 @@ with no hosted service and no telemetry.
 - **Video in, cited research out.** Ingest a local file, a folder, or a public
   URL; get timestamped Moments, frame descriptions, a structured `ResearchDoc`,
   and grounded answers with `[mm:ss]` citations.
+- **Evidence that cannot be paraphrased.** A retained quote must appear
+  word-for-word in the cited Moment; a claim must resolve to a Moment. Unsupported
+  text is dropped, and the synthetic quality gate reports citation validity 1.000.
+- **YouTube-aware diagnostics.** `doctor` checks yt-dlp freshness, the JavaScript
+  runtime, `yt-dlp-ejs`, and opt-in browser cookies, and prints a one-line fix for
+  each. Manual download-and-upload always works.
+- **A measured interface.** Network isolation, axe WCAG 2.2 AA, responsive
+  screenshots, keyboard-only flow, and a 2,000-Moment, three-hour Workspace with
+  every measured interaction under 100 ms.
 - **Fully local by default.** faster-whisper for speech and Ollama for vision,
   reasoning, and embeddings. Cloud providers are optional per slot and blocked
   by the offline guard until you explicitly enable them.
@@ -30,10 +39,16 @@ git clone https://github.com/OWNER/Video-T-Research.git
 cd Video-T-Research
 uv sync --all-groups
 uv sync --extra stt
-npm --prefix web install
 uv run vtr doctor
 uv run vtr models pull --profile standard
 uv run vtr serve
+```
+
+A built wheel installs the same app without a checkout:
+
+```bash
+pip install video_t_research-0.1.0-py3-none-any.whl
+video-t-research serve
 ```
 
 Requirements: Python 3.11+, ffmpeg/ffprobe on `PATH`, Node.js 20+ for the UI, and
@@ -52,7 +67,8 @@ network and is the fastest way to confirm the install.
 
 ## What is in the box
 
-- Python package `video-t-research` with `vtr` and `Video-T-Research` entry points.
+- Python package `video-t-research` with `vtr`, `video-t-research`, and
+  `Video-T-Research` entry points.
 - Bundled React workspace served by the loopback FastAPI app.
 - Dockerfile and compose file with ffmpeg, non-root runtime, and GPU notes.
 - Documentation: architecture, providers, models, privacy, plan, credits, and
@@ -61,20 +77,23 @@ network and is the fastest way to confirm the install.
 
 ## Known limitations
 
-- URL ingest is best-effort through yt-dlp; sites that require login are not
-  automated.
+- **Real-model quality is not measured in this release.** The pipeline, citations,
+  exports, UI, and security are tested; the shipped numbers use deterministic fake
+  providers. See `docs/BENCHMARKS.md` for the **not run** table.
+- URL ingest is best-effort through yt-dlp; sites that require login, DRM, or
+  region access are not automated. Browser cookies are opt-in and off by default.
 - Direct URL downloads have no byte cap beyond free-disk checks.
 - DNS rebinding is narrowed but not eliminated; see `docs/TODO.md`.
 - The API is loopback-only and unauthenticated by design. Do not bind it to a
   public interface without your own authenticated proxy.
 - PDF export needs the optional `pdf` extra (`uv sync --extra pdf`).
-- Cross-platform CI and the real-model smoke checklist are validated on the
-  maintainer's machine first; report platform-specific issues.
+- Docker, the three-OS CI matrix, and the full two-hour real-model soak are not
+  demonstrated here. `docs/RELEASE_READINESS.md` records the exact status.
 
 ## Security
 
 The hostile audit and the fixes in this release are documented in
-[docs/TODO.md](TODO.md). Report vulnerabilities privately per
+[docs/AUDIT.md](AUDIT.md). Report vulnerabilities privately per
 [SECURITY.md](../SECURITY.md), not in a public issue.
 
 ## Credits

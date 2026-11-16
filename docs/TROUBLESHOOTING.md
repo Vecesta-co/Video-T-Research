@@ -85,7 +85,7 @@ contents. You must have the right to process any video you submit.
 | Symptom | Fix |
 | --- | --- |
 | Nothing happens when a URL is submitted | Check the rights notice and that `VTR_OFFLINE` allows the destination; read the inline error for the plain-language reason. |
-| Evidence tab is slow on a long video | It paginates 50 Moments and virtualizes off-screen cards; update the UI build if you are on an old bundle. |
+| Evidence tab is slow on a long video | It paginates 25 Moments and virtualizes off-screen cards; update the UI build if you are on an old bundle. |
 | Theme resets on reload | Local storage is disabled in the browser; the app still works but cannot remember the choice. |
 | Keyboard shortcut does nothing | Click the page first (focus must not be in a text field), then press `?` for the list. |
 | Layout overflows on a narrow screen | Update the UI build; the responsive and long-title gates are in `docs/UX.md`. |

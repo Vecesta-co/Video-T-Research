@@ -27,7 +27,7 @@ uv run pytest -q
 Latest result:
 
 ```text
-317 passed, 1 skipped, 1 warning in 15.15s
+318 passed, 1 skipped, 1 warning in 22.46s
 ```
 
 The skip is the optional PDF export test; `fpdf2` is not installed in the
@@ -50,11 +50,11 @@ consecutive runs on 2026-11-14 with explicit seeds:
 
 | Run | Seed | Result |
 | ---: | ---: | --- |
-| 1 | 111 | 317 passed, 1 skipped |
-| 2 | 222 | 317 passed, 1 skipped |
-| 3 | 333 | 317 passed, 1 skipped |
-| 4 | 444 | 317 passed, 1 skipped |
-| 5 | 555 | 317 passed, 1 skipped |
+| 1 | 111 | 318 passed, 1 skipped |
+| 2 | 222 | 318 passed, 1 skipped |
+| 3 | 333 | 318 passed, 1 skipped |
+| 4 | 444 | 318 passed, 1 skipped |
+| 5 | 555 | 318 passed, 1 skipped |
 
 Five earlier unseeded runs were also green. Earlier work with seeds
 `3972882343` and `2956595819` failed six URL tests; the cause was order-dependent

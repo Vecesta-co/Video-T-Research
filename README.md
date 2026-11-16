@@ -64,6 +64,7 @@ Open the local workspace:
 
 ```bash
 uv run vtr serve
+# or, after a wheel install: video-t-research serve
 # http://127.0.0.1:8765
 ```
 
@@ -124,7 +125,9 @@ hosted service, analytics, crash reporting, or update ping.
 
 Screenshots are captured with Playwright against the bundled app and the
 deterministic sample fixture. Responsive and themed captures for every screen are
-in [`docs/screenshots/ux/`](docs/screenshots/ux/).
+in [`docs/screenshots/ux/`](docs/screenshots/ux/). A 23-second scripted tour is
+recorded at [`docs/screenshots/demo.webm`](docs/screenshots/demo.webm); reproduce
+it with `cd web && node scripts/record-demo.mjs`.
 
 ## Documentation
 
@@ -140,6 +143,7 @@ in [`docs/screenshots/ux/`](docs/screenshots/ux/).
 | [docs/PRIVACY.md](docs/PRIVACY.md) | Exactly what stays local and what a cloud slot receives |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | One-line fixes for common failures |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Work beyond v0.1 and what is deliberately out of scope |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | Pass/fail release record, including what was not run |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flow, and invariants |
 
 The short version of the current state: the local pipeline, citations, exports,

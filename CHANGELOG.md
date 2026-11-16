@@ -14,13 +14,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Optional visual embedding search.
 - A signed desktop build.
 
-## [0.1.0] - 2026-11-13
+## [0.1.0] - 2026-11-15
 
 ### Added
 
 - Local upload and public-URL ingest with streaming staging, resumable uploads,
   yt-dlp argument-list downloads, ffprobe metadata, 16 kHz mono audio chunks,
   scene detection, dHash frame deduplication, and profile-aware frame budgets.
+- yt-dlp runtime diagnostics: current version check, JavaScript runtime detection
+  (Deno, Node, Bun, QuickJS), optional `yt-dlp-ejs`, opt-in browser-cookie
+  selector, cookie redaction, and plain-language failure mapping. `doctor` prints
+  a one-line fix for each missing piece.
+- A quality evaluation harness (`eval/`) with a generated two-minute slide talk,
+  ground-truth templates for a coding tutorial and a conversation, citation
+  validity, chapter F1, on-screen capture, entity precision, hallucination flags,
+  coverage, runtime, and memory. CI gates citation validity.
+- Verbatim quote enforcement: a quote must appear word-for-word in the cited
+  Moment transcript; paraphrases and fabrications are dropped.
+- Random-order testing (`pytest-randomly`), Hypothesis invariants for citations
+  and time bounds, a 10 GB sparse-upload test, and a mutation-testing
+  configuration for Moments and the citation validator.
+- A browser quality gate: zero external requests, axe WCAG 2.2 AA on five screens
+  × three viewports × two themes, responsive screenshots, empty/failed/long-title/
+  RTL states, keyboard-only navigation, and a 2,000-Moment performance budget.
+- Evidence pagination, `content-visibility` virtualization, lazy frames, and
+  memoized timeline/card components for long videos.
+- An adversarial audit with pip-audit, Trivy, Bandit, Semgrep, gitleaks, a
+  CycloneDX SBOM, and an npm licence report, plus file/line findings in
+  `docs/AUDIT.md`.
+- Benchmarks, quality, testing, UX, troubleshooting, roadmap, repository metadata,
+  and release-readiness documents. A 1280×640 social preview image.
+- Profiling and evaluation scripts: `scripts/smoke_real.py`, `scripts/soak.py`,
+  and `scripts/licenses.py`.
+- A lowercase `video-t-research` console script alias for case-sensitive systems.
 - faster-whisper transcription with word timestamps, overlap merging, language
   detection, VAD, and a hallucination guard.
 - Sentence-safe 20–60 second Moments with transcript, frames, and validated
@@ -56,8 +82,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   SSRF, path traversal, subprocess environments, log redaction, CORS, and offline
   mode.
 - CI matrix across Ubuntu/macOS/Windows and Python 3.11/3.12, lint/type checks, an
-  80% coverage gate on `pipeline`/`providers`/`store`, and a dependency-licence
-  report.
+  80% coverage gate on `pipeline`/`providers`/`store`/`export`/`synthesis`/`qa`,
+  a synthetic quality job, a mutation job, and a dependency-licence report.
 - Release workflow for wheel/sdist, GitHub release notes, and optional PyPI
   trusted publishing.
 - `scripts/smoke_real.py` for a user-run real-model pass/fail checklist.
@@ -75,9 +101,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - yt-dlp runs with a scrubbed environment and no API keys or `VTR_*` secrets.
 - Exports reject absolute evidence paths when no job root is available, and
   uploads are capped at 32 GiB per session.
+- A stale `webdist` copy could shadow a fresh `web/dist` build in a source
+  checkout; the current build now wins.
+- KaTeX was pinned to `^0.19.1` to clear CVE-2026-103923 in a transitive package.
+- Accessibility fixes: accessible names, valid description-list markup,
+  long-title overflow, and deterministic colour-contrast sampling.
+- Moment rounding could push `t_end` past the source duration; values are clamped
+  after rounding.
+- yt-dlp version lookup no longer imports yt-dlp modules, removing an
+  order-dependent test failure.
 
 ### Notes
 
 - Ollama and ffmpeg are optional at install time and detected by `doctor`.
 - The default data directory is `./data`; media never leaves the machine unless a
   cloud provider is explicitly configured with offline mode disabled.
+- Real-model quality, a live YouTube download, Docker, and the three-OS CI matrix
+  are **not demonstrated** in this release. `docs/RELEASE_READINESS.md` marks
+  them as not run; `docs/BENCHMARKS.md` labels every measured number.

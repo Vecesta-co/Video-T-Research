@@ -1,0 +1,187 @@
+# Release readiness
+
+**Verdict: NOT READY for a public 1.0 announcement. READY as a local v0.1.0 code
+drop.**
+
+The code, tests, docs, audit, and distribution build pass on the maintainer's
+machine. Four release requirements cannot be demonstrated here: real-model
+quality, a live YouTube download, a Docker run, and the three-OS CI matrix.
+Nothing has been pushed or published. Every row below is either a command that
+was run or an explicit **not run**.
+
+| Item | Value |
+| --- | --- |
+| Package / version | `video-t-research` 0.1.0 |
+| Tag | `v0.1.0` (annotated, moved to the final docs commit) |
+| Release commit | the commit containing this file |
+| Licence / copyright | Apache-2.0, 2026 Vansh Dhawan (Vecesta.co) |
+| Machine | Windows 10 AMD64, 12 cores, 8 GB RAM, no GPU |
+| Python | 3.11.9 in `.venv`; wheel tested in a clean 3.11 venv |
+| Remote | none, by choice |
+
+## Pass — verified on this machine
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Python test suite | **318 passed, 1 skipped** in 22.5 s | `.venv\Scripts\python.exe -m pytest -q` |
+| Skip reason | optional `fpdf2` extra not installed | `tests/unit/test_export.py:284` |
+| Random order | 5/5 green with seeds 111–555 | [TESTING.md](TESTING.md) |
+| Ruff | clean | `ruff check src tests scripts eval` |
+| Ruff format | 102 files formatted | `ruff format --check src tests scripts eval` |
+| Mypy | 53 source files, no issues | `mypy src` |
+| Targeted coverage | 84% | [TESTING.md](TESTING.md) |
+| Web typecheck + build | pass, 1.42 MB main chunk (448 KB gzip) | `npm --prefix web run build` |
+| Playwright | **14 passed** in ~2.5 min | `cd web; npx playwright test` |
+| axe WCAG 2.2 AA | 0 violations, 30 screen/viewport/theme combinations | `web/e2e/quality.spec.ts` |
+| External browser requests | 0 | `web/e2e/quality.spec.ts` |
+| 2,000-Moment interactions | all < 100 ms steady state | [UX.md](UX.md) |
+| 60-second soak | 3,033 iterations, 0.01 MB growth, pass | `scripts/soak.py --seconds 60` |
+| Synthetic quality gate | citation validity 1.000, coverage 1.000 | `eval/results/synthetic.json` |
+| Python dependency audit | 0 known CVEs | `docs/audit/pip-audit.json` |
+| npm dependency audit | 0 known CVEs | `docs/audit/trivy.json` |
+| Secret scan (history) | 0 leaks after one false-positive ignore | `docs/audit/gitleaks.json` |
+| Bandit / Semgrep | 0 high, 0 true-positive medium | `docs/audit/bandit.json`, `docs/audit/semgrep.json` |
+| npm production licences | 118 packages, all permissive | `docs/audit/npm-licenses.json` |
+| `docker compose config` | valid | `docker compose config --quiet` → exit 0 |
+| Wheel | 2,530,789 bytes | `dist/video_t_research-0.1.0-py3-none-any.whl` |
+| Sdist | 10,878,368 bytes | `dist/video_t_research-0.1.0.tar.gz` |
+| Clean wheel install | pass | `uv venv` + `uv pip install` in `%TEMP%\opencode\vtr-release-venv` |
+| Installed `video-t-research serve` | HTTP 200, `/api/health` = `ok` 0.1.0, UI served | curl-equivalent from PowerShell |
+| Installed full job | exit 0, 13 export files | `video-t-research run samples\sample.mp4 --out …` |
+
+### Clean-install transcript
+
+```text
+$ video-t-research --version
+Video-T-Research 0.1.0
+
+$ video-t-research serve --host 127.0.0.1 --port 8890
+GET /api/health -> {"status":"ok","version":"0.1.0","offline":true,"fake_providers":true}
+GET /            -> 200, 636 bytes, contains "Video-T-Research"
+
+$ video-t-research run samples\sample.mp4 --profile lite --out …
+Export: …\Chapters\quarterly-research-briefing.md
+Export: …\Entities\northwind.md
+Export: …\transcript.srt
+Export: …\transcript.vtt
+exit=0
+```
+
+The wheel entry points are `Video-T-Research`, `video-t-research`, and `vtr`. The
+lowercase alias was added because Linux is case-sensitive; a metadata test
+guards it.
+
+## The seven release requirements
+
+| # | Requirement | Status | Evidence / reason |
+| ---: | --- | --- | --- |
+| 1 | 2-minute speech + slides, Standard profile, real report | **NOT RUN** | Ollama and models are absent. The synthetic fixture runs with fake providers only. |
+| 2 | Public URL ingest | **PARTIAL** | Direct media and yt-dlp paths are unit-tested; yt-dlp 2026.10.26 is installed. No live YouTube download was completed after the runtime work, and `yt-dlp-ejs` is absent. |
+| 3 | Kill/resume without repeating stages | **PASS** | `tests/unit/test_failure_injection.py::test_killed_stage_keeps_artifacts_and_resumes` |
+| 4 | Offline blocks non-loopback | **PASS** | `tests/unit/test_netguard.py`, `tests/unit/test_security.py`; browser network log has zero external requests |
+| 5 | Claims/quotes valid and verbatim | **PASS** | `synthesis.validate_report`, unit + Hypothesis tests, synthetic citation validity 1.000 |
+| 6 | Slot switching local/cloud with key + model only | **PASS by tests; live cloud NOT RUN** | Slot resolution and adapter tests pass; no cloud key was present, so no live request was made |
+| 7 | 2-hour video, flat memory | **NOT RUN** | No 2-hour source and no real models. A 60-second memory soak and a three-hour UI mock exist. |
+
+## Blocked items with exact evidence
+
+| Blocker | What was tried | Result |
+| --- | --- | --- |
+| Docker build/run | `docker version`, `docker info`, `Start-Service com.docker.service` | Client 29.9.2 works; daemon pipe `dockerDesktopLinuxEngine` is missing; service start fails with access denied. `docker compose config` passes. |
+| Real Ollama benchmark | `vtr doctor`, model pull list | Ollama is not installed; no local models. |
+| Cloud benchmark | Environment check | `GEMINI`, `OPENAI`, `NVIDIA`, `DEEPSEEK` are absent. |
+| Live YouTube download | yt-dlp metadata attempt earlier | yt-dlp warns that a JavaScript runtime is required; `yt-dlp-ejs` is absent. Detection and fixes are implemented. |
+| Three-OS CI | Workflow committed | No remote, so no CI run exists. |
+| Mutation testing | `mutmut` local run | Native Windows is unsupported and WSL is not installed. The Ubuntu CI job is written but has not run. |
+| Real evaluation videos | `eval/videos/` | Empty. Only the generated synthetic talk is scored. |
+
+These are recorded as **not run**, not as passes. [BENCHMARKS.md](BENCHMARKS.md)
+labels every measured number and every missing row.
+
+## Documentation set
+
+| Document | State |
+| --- | --- |
+| README | Rewritten: pitch, per-OS quickstart, features, hardware, providers, CLI, privacy, comparison, limitations, FAQ, roadmap, Docker, security, licence |
+| [STATUS.md](STATUS.md) | Before/after evidence and remaining blockers |
+| [BENCHMARKS.md](BENCHMARKS.md) | Measured numbers plus a not-run table |
+| [QUALITY.md](QUALITY.md) | Synthetic metrics, before/after, limits |
+| [TESTING.md](TESTING.md) | Seeds, coverage, defects, failure injection, soak, mutation |
+| [UX.md](UX.md) | Responsive, axe, privacy, keyboard, performance, screenshot index |
+| [AUDIT.md](AUDIT.md) | Threat model, findings with file/line, privacy proof, supply chain |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | One-line fixes for install, media, models, URLs, uploads, UI, Docker, tests |
+| [ROADMAP.md](ROADMAP.md) | Work over one hour, blockers, out-of-scope |
+| [REPO_META.md](REPO_META.md) | Description, topics, social image, name availability, exact launch commands |
+| [MODELS.md](MODELS.md), [PROVIDERS.md](PROVIDERS.md), [PRIVACY.md](PRIVACY.md), [ARCHITECTURE.md](ARCHITECTURE.md) | Refreshed for 0.1.0 |
+| [RELEASE_NOTES_v0.1.0.md](RELEASE_NOTES_v0.1.0.md) | User-facing release notes |
+| CHANGELOG.md | 0.1.0 dated 2026-11-15 with the hardening work |
+| [TODO.md](TODO.md) | Remaining audit findings with severity and file/line |
+
+Screenshots: `docs/screenshots/` (hero, product screens) and
+`docs/screenshots/ux/` (34 responsive/theme/edge captures). Social image:
+`docs/screenshots/social-preview.png` at 1280×640.
+
+No scripted screen recording exists. It is listed in [ROADMAP.md](ROADMAP.md) as
+half a day of work; the still screenshots are current.
+
+## Repository and release steps
+
+Nothing below has been executed. Replace `OWNER` with the account that will own
+the repository. The commands are repeated in [REPO_META.md](REPO_META.md) with
+the settings checklist.
+
+```bash
+# 1. Authenticate and create the repository from this checkout.
+gh auth login
+gh repo create OWNER/Video-T-Research --public --source . --remote origin \
+  --description "Local-first, evidence-first research for video. Cited reports, timestamped Moments, no telemetry."
+
+# 2. Push the branch and the annotated tag.
+git push -u origin main
+git push origin v0.1.0
+
+# 3. Create the GitHub release with the built artifacts.
+gh release create v0.1.0 \
+  --title "Video-T-Research 0.1.0" \
+  --notes-file docs/RELEASE_NOTES_v0.1.0.md \
+  dist/video_t_research-0.1.0-py3-none-any.whl \
+  dist/video_t_research-0.1.0.tar.gz
+
+# 4. Verify the tag workflow.
+gh run list --workflow release.yml
+```
+
+Do not run step 1 until the blockers above are accepted or cleared. The social
+preview is a web-UI upload, not a `gh` command.
+
+## Final checklist
+
+- [x] Version 0.1.0, Apache-2.0, copyright retained
+- [x] Wheel and sdist build
+- [x] Clean-venv install of the wheel
+- [x] `video-t-research serve` serves health and UI
+- [x] Installed wheel completes a full job and exports
+- [x] Python, web, axe, and performance gates pass locally
+- [x] Audit evidence committed; critical/high fixed with tests
+- [x] Docs complete, including limitations and FAQ
+- [x] Docker compose file validates
+- [x] Tag and exact GitHub commands prepared
+- [ ] Real Ollama benchmark recorded
+- [ ] Live public URL / YouTube download recorded
+- [ ] Docker image built and a full job run in it
+- [ ] Three-OS CI green
+- [ ] Real evaluation videos scored
+- [ ] Two-hour real-model soak
+- [ ] Social preview uploaded and repository created
+- [ ] Nothing pushed or published (intentional)
+
+## Recommendation
+
+Treat this as a **local code drop**. Before a public post: run the real-model
+smoke on a machine with Ollama, complete one live URL download, build and run the
+Docker image, get CI green, and add the three real evaluation videos. Then move
+the verdict to READY and tag.
+
+---
+
+Built by [Vansh Dhawan](https://vecesta.co) at [Vecesta.co](https://vecesta.co).

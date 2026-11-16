@@ -104,11 +104,13 @@ uv build
 
 ## Current state
 
-v0.1 is feature-complete for the local-first workflow: ingest (file and URL),
+v0.1 is feature-complete for the local-first workflow: ingest (file, folder, and URL),
 probe, audio, frames, STT, Moments, vision, synthesis, search, QA, FastAPI, the
-five-screen React app, CLI, doctor, provider adapters, Playwright smoke tests, and
-bundled-UI packaging. The remaining work is hardening, broader provider coverage,
-speaker diarization, cross-video collections, and export formats.
+five-screen React app, CLI, doctor, provider adapters, Playwright smoke and quality
+tests, seven export formats, and bundled-UI packaging. Remaining work is real-model
+and Docker validation, three-OS CI, hardening tracked in `docs/TODO.md`, speaker
+diarization, cross-video collections, and the product work in `docs/ROADMAP.md`.
+The pass/fail record is `docs/RELEASE_READINESS.md`.
 
 Use `VTR_FAKE_PROVIDERS=1` for deterministic local runs without Ollama or API
 keys. `doctor` should remain useful on machines with no models installed. The
