@@ -22,7 +22,7 @@ Workspace, Settings) and the states that are easy to get wrong.
 | 2,000-Moment / 3-hour Workspace interactions | All under 100 ms |
 | Full Playwright suite | 14 passed (desktop and mobile projects) |
 
-Screenshots are committed at `docs/screenshots/ux/` (34 JPEGs, about 1.5 MB):
+Screenshots are committed at `docs/screenshots/ux/` (34 JPEGs, 5.8 MB):
 30 screen/viewport/theme combinations plus empty, failed, long-title, and RTL
 states. A 23-second scripted tour is at `docs/screenshots/demo.webm`; it uploads
 the sample, waits for the real fake-provider job, and walks every screen.
