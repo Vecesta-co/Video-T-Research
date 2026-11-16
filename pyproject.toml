@@ -52,6 +52,7 @@ Changelog = "https://github.com/vanshdhawan/Video-T-Research/blob/main/CHANGELOG
 
 [project.scripts]
 Video-T-Research = "video_t_research.cli.main:main"
+video-t-research = "video_t_research.cli.main:main"
 vtr = "video_t_research.cli.main:main"
 
 [dependency-groups]
