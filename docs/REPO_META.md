@@ -151,21 +151,25 @@ The social preview cannot be set with `gh`; it is a web-UI upload.
 ## First release
 
 The tag workflow runs the test suite, builds the wheel and sdist, attaches them to
-the GitHub release, publishes a multi-arch image to
-`ghcr.io/OWNER/video-t-research` with BuildKit SBOM and max-mode provenance plus a
-GitHub attestation, and smoke-tests the published image's `/api/health` before the
-job passes. If it is configured for PyPI, add a trusted publisher for
+the GitHub release, publishes a `linux/amd64` image to
+`ghcr.io/OWNER/video-t-research` (lowercased by the workflow) with BuildKit SBOM
+and max-mode provenance plus a GitHub attestation, and smoke-tests the published
+image's `/api/health` before the job passes. If it is configured for PyPI, add a
+trusted publisher for
 `OWNER/Video-T-Research`, workflow `.github/workflows/release.yml`, environment
 `pypi`. The image job needs `packages: write`; the repository token has it by
 default, but an organisation policy can block it.
 
 ```bash
-gh release create v0.1.0 \
-  --title "Video-T-Research 0.1.0" \
-  --notes-file docs/RELEASE_NOTES_v0.1.0.md \
-  dist/video_t_research-0.1.0-py3-none-any.whl \
-  dist/video_t_research-0.1.0.tar.gz
+# Push the branch and the annotated tag. The tag push triggers the workflow.
+git push -u origin main
+git push origin v0.1.0
 ```
+
+The workflow creates the release from `docs/RELEASE_NOTES_v0.1.0.md` with the
+artifacts it built. Do not run `gh release create` afterwards; the release already
+exists. Use `gh release upload v0.1.0 dist/* --clobber` only if you need to replace
+an artifact with a local rebuild.
 
 Verify after the workflow:
 
@@ -173,6 +177,7 @@ Verify after the workflow:
 gh run list --workflow release.yml
 gh release view v0.1.0
 docker pull ghcr.io/owner/video-t-research:0.1.0   # image names must be lowercase
+docker buildx imagetools inspect ghcr.io/owner/video-t-research:0.1.0
 ```
 
 ## What the first visitor sees

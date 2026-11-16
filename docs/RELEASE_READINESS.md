@@ -136,22 +136,17 @@ gh auth login
 gh repo create OWNER/Video-T-Research --public --source . --remote origin \
   --description "Local-first, evidence-first research for video. Cited reports, timestamped Moments, no telemetry."
 
-# 2. Push the branch and the annotated tag.
+# 2. Push the branch and the annotated tag. The tag push triggers the workflow,
+#    which tests, builds, creates the release with its own artifacts, publishes
+#    the GHCR image, and smoke-tests it. Do not also run `gh release create`.
 git push -u origin main
 git push origin v0.1.0
 
-# 3. Create the GitHub release with the built artifacts.
-gh release create v0.1.0 \
-  --title "Video-T-Research 0.1.0" \
-  --notes-file docs/RELEASE_NOTES_v0.1.0.md \
-  dist/video_t_research-0.1.0-py3-none-any.whl \
-  dist/video_t_research-0.1.0.tar.gz
-
-# 4. Verify the tag workflow. It runs the tests, builds the wheel and sdist,
-#    attaches them to the release, publishes a multi-arch GHCR image with SBOM
-#    and provenance, and smoke-tests the image's /api/health.
+# 3. Verify the tag workflow.
 gh run list --workflow release.yml
+gh release view v0.1.0
 docker pull ghcr.io/owner/video-t-research:0.1.0
+docker buildx imagetools inspect ghcr.io/owner/video-t-research:0.1.0
 ```
 
 Do not run step 1 until the blockers above are accepted or cleared. The social
