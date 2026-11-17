@@ -49,7 +49,7 @@ was run or an explicit **not run**.
 | npm production licences | 118 packages, all permissive | `docs/audit/npm-licenses.json` |
 | `docker compose config` | valid | `docker compose config --quiet` → exit 0 |
 | Wheel | 2.53 MB, UI and favicon bundled | `dist/video_t_research-0.1.0-py3-none-any.whl` |
-| Sdist | 13.75 MB, includes the bundled UI and docs | `dist/video_t_research-0.1.0.tar.gz` |
+| Sdist | 13.76 MB, includes the bundled UI and docs | `dist/video_t_research-0.1.0.tar.gz` |
 | Clean wheel install | pass | `uv venv` + `uv pip install` in `%TEMP%\opencode\vtr-release-venv` |
 | Installed `video-t-research serve` | HTTP 200, `/api/health` = `ok` 0.1.0, UI served | curl-equivalent from PowerShell |
 | Installed full job | exit 0, 13 export files | `video-t-research run samples\sample.mp4 --out …` |
