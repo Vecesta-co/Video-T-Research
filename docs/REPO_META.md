@@ -176,8 +176,8 @@ Verify after the workflow:
 ```bash
 gh run list --workflow release.yml
 gh release view v0.1.0
-docker pull ghcr.io/owner/video-t-research:0.1.0   # image names must be lowercase
-docker buildx imagetools inspect ghcr.io/owner/video-t-research:0.1.0
+docker pull ghcr.io/OWNER/video-t-research:0.1.0   # image names must be lowercase
+docker buildx imagetools inspect ghcr.io/OWNER/video-t-research:0.1.0
 ```
 
 ## What the first visitor sees

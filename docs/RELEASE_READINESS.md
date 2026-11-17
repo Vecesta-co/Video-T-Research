@@ -150,8 +150,9 @@ git push origin v0.1.0
 # 3. Verify the tag workflow.
 gh run list --workflow release.yml
 gh release view v0.1.0
-docker pull ghcr.io/owner/video-t-research:0.1.0
-docker buildx imagetools inspect ghcr.io/owner/video-t-research:0.1.0
+#    GHCR names are lowercase; use your account name in lowercase.
+docker pull ghcr.io/OWNER/video-t-research:0.1.0
+docker buildx imagetools inspect ghcr.io/OWNER/video-t-research:0.1.0
 ```
 
 Do not run step 1 until the blockers above are accepted or cleared. The social
