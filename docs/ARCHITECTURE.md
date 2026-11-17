@@ -223,14 +223,18 @@ memoized so a three-hour, 2,000-Moment script stays responsive. See
 - Loopback binding by default; non-loopback requires an explicit flag/config.
 - Offline mode rejects every non-loopback provider request before transmission.
 - URL ingest accepts only `http(s)` without credentials and blocks special-use
-  destinations (including shared address space) unless allow-listed. yt-dlp runs
-  with a scrubbed environment; browser cookies are an opt-in selector, never
-  copied or logged.
+  destinations (including shared address space) unless allow-listed. Direct
+  downloads connect to the checked IP, so a second DNS answer cannot rebind the
+  socket. yt-dlp runs with a scrubbed environment; browser cookies are an opt-in
+  selector, never copied or logged.
 - Requests whose `Origin` is not a loopback origin are rejected before routing.
-- Keys are never logged, stored in artifacts, or returned unmasked.
+- Keys are never logged, stored in artifacts, or returned unmasked. The fallback
+  key file is owner-only on POSIX and gets an explicit ACL on Windows.
 - Downloader and model output are untrusted: argument lists, path containment,
   escaped prompt delimiters, Pydantic validation, and citation checks apply.
-- Uploads are size-capped and exports reject evidence paths outside the job root.
+- Uploads are size-capped and swept when abandoned; direct downloads and yt-dlp
+  share a configurable byte cap; exports reject evidence paths outside the job
+  root.
 - No telemetry or background update traffic.
 
 ## 12. Quality gates

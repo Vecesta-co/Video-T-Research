@@ -133,6 +133,7 @@ ignore = [
 "src/video_t_research/pipeline/scenes.py" = ["S603"]
 "src/video_t_research/pipeline/frames.py" = ["S603"]
 "src/video_t_research/utils/ffmpeg.py" = ["S603"]
+"src/video_t_research/utils/paths.py" = ["S603", "S607"]
 "src/video_t_research/doctor.py" = ["S603", "S607"]
 "src/video_t_research/hardware.py" = ["S603", "S607"]
 "eval/**/*.py" = ["S603", "S607"]

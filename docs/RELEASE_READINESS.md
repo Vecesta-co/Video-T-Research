@@ -23,11 +23,11 @@ was run or an explicit **not run**.
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| Python test suite | **318 passed, 1 skipped** in 22.5 s | `.venv\Scripts\python.exe -m pytest -q` |
+| Python test suite | **341 passed, 1 skipped** in 13.2 s | `.venv\Scripts\python.exe -m pytest -q` |
 | Skip reason | optional `fpdf2` extra not installed | `tests/unit/test_export.py:284` |
 | Random order | 5/5 green with seeds 111–555 | [TESTING.md](TESTING.md) |
 | Ruff | clean | `ruff check src tests scripts eval` |
-| Ruff format | 102 files formatted | `ruff format --check src tests scripts eval` |
+| Ruff format | 103 files formatted | `ruff format --check src tests scripts eval` |
 | Mypy | 53 source files, no issues | `mypy src` |
 | Targeted coverage | 84% | [TESTING.md](TESTING.md) |
 | Web typecheck + build | pass, 1.42 MB main chunk (448 KB gzip) | `npm --prefix web run build` |
@@ -40,6 +40,11 @@ was run or an explicit **not run**.
 | Python dependency audit | 0 known CVEs | `docs/audit/pip-audit.json` |
 | npm dependency audit | 0 known CVEs | `docs/audit/trivy.json` |
 | Secret scan (history) | 0 leaks after one false-positive ignore | `docs/audit/gitleaks.json` |
+| Action pinning | 12 actions on 40-character SHAs with version comments | `tests/unit/test_workflows.py` |
+| URL DNS pinning | direct downloads connect to the checked IP | `tests/unit/test_netguard.py` |
+| Download cap | declared and streamed bytes, yt-dlp `--max-filesize` | `tests/unit/test_url.py`, `tests/unit/test_ytdlp_helpers.py` |
+| Upload cleanup | startup sweep and `uploads prune` | `tests/unit/test_upload.py`, `tests/unit/test_cli.py`, `tests/integration/test_api.py` |
+| Windows key ACL | explicit `icacls` owner-only ACL | `tests/unit/test_keys.py` |
 | Bandit / Semgrep | 0 high, 0 true-positive medium | `docs/audit/bandit.json`, `docs/audit/semgrep.json` |
 | npm production licences | 118 packages, all permissive | `docs/audit/npm-licenses.json` |
 | `docker compose config` | valid | `docker compose config --quiet` → exit 0 |

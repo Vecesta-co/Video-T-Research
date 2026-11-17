@@ -38,6 +38,7 @@ from video_t_research.pipeline.orchestrator import (
     create_job_for_url,
     run_job,
 )
+from video_t_research.pipeline.upload import prune_uploads
 from video_t_research.pipeline.url import MEDIA_SUFFIXES
 from video_t_research.providers.registry import (
     build_embeddings,
@@ -180,6 +181,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     jobs_list.add_argument("--json", action="store_true", help="print machine-readable JSON")
 
+    uploads = subparsers.add_parser("uploads", help="inspect or clean resumable uploads")
+    uploads_sub = uploads.add_subparsers(dest="uploads_command", metavar="action")
+    uploads_prune = uploads_sub.add_parser("prune", help="delete abandoned upload staging folders")
+    uploads_prune.add_argument(
+        "--older-than-hours",
+        type=float,
+        default=24.0,
+        help="only delete sessions untouched for this many hours (default: 24)",
+    )
+    uploads_prune.add_argument("--json", action="store_true", help="print machine-readable JSON")
+
     ask = subparsers.add_parser("ask", help="ask a grounded question about a job")
     ask.add_argument("job_id", help="job ID to search")
     ask.add_argument("question", nargs="+", help="question text")
@@ -275,6 +287,12 @@ def _dispatch(args: argparse.Namespace, settings: AppSettings) -> int:
             return 0
         return _command_list(args, settings)
 
+    if args.command == "uploads":
+        if args.uploads_command != "prune":
+            print("Use `uploads prune` to delete abandoned upload sessions.")
+            return 0
+        return _command_uploads_prune(args, settings)
+
     if args.command == "list":
         return _command_list(args, settings)
 
@@ -291,6 +309,40 @@ def _dispatch(args: argparse.Namespace, settings: AppSettings) -> int:
         return _command_serve(args, settings)
 
     raise JobError(f"Unknown command {args.command!r}.")
+
+
+def _command_uploads_prune(args: argparse.Namespace, settings: AppSettings) -> int:
+    root = settings.data_dir / "uploads" / "sessions"
+
+    def total_bytes() -> int:
+        if not root.is_dir():
+            return 0
+        size = 0
+        for path in root.rglob("*"):
+            try:
+                if path.is_file():
+                    size += path.stat().st_size
+            except OSError:
+                continue
+        return size
+
+    before = total_bytes()
+    removed = prune_uploads(root, older_than_s=float(args.older_than_hours) * 3600.0)
+    freed = max(0, before - total_bytes())
+    if args.json:
+        print(
+            json.dumps(
+                {"removed": [path.name for path in removed], "freed_bytes": freed},
+                indent=2,
+            )
+        )
+    elif removed:
+        print(f"Removed {len(removed)} upload session(s), freeing {freed} bytes.")
+        for path in removed:
+            print(f"  - {path.name}")
+    else:
+        print("No abandoned upload sessions to remove.")
+    return 0
 
 
 def _command_ingest(args: argparse.Namespace, settings: AppSettings) -> int:

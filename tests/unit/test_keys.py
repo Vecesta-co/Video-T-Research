@@ -9,6 +9,7 @@ import logging
 import os
 import stat
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from keyring.errors import KeyringError
@@ -24,6 +25,8 @@ from video_t_research.logging import (
     redact_text,
     register_secret,
 )
+from video_t_research.utils import paths as paths_module
+from video_t_research.utils.paths import restrict_file_permissions
 
 TEST_SECRET = "sk-test-1234567890abcdef"  # noqa: S105 - fake credential for tests
 
@@ -120,3 +123,43 @@ def test_log_filter_redacts_registered_and_key_shaped_secrets() -> None:
         assert "[redacted]" in redact_text(f"api_key={TEST_SECRET}")
     finally:
         clear_registered_secrets()
+
+
+def test_windows_fallback_file_gets_an_explicit_acl(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[tuple[list[str], dict[str, object]]] = []
+
+    def fake_run(command: list[str], **kwargs: object) -> SimpleNamespace:
+        calls.append((command, kwargs))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setenv("USERNAME", "tester")
+    monkeypatch.setattr(paths_module.subprocess, "run", fake_run)
+    target = tmp_path / "keys.json"
+    target.write_text("{}", encoding="utf-8")
+
+    assert restrict_file_permissions(target, platform="win32") is True
+    command, kwargs = calls[0]
+    assert command[0] == "icacls"
+    assert command[1] == str(target)
+    assert "/inheritance:r" in command
+    assert "tester:F" in command
+    assert kwargs["check"] is False
+    assert kwargs["timeout"] == 15
+
+
+def test_posix_permissions_skip_the_windows_acl(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(
+        paths_module.subprocess, "run", lambda command, **_kwargs: calls.append(command)
+    )
+    target = tmp_path / "keys.json"
+    target.write_text("{}", encoding="utf-8")
+
+    assert restrict_file_permissions(target, platform="linux") is False
+    assert calls == []
+    if os.name == "posix":
+        assert stat.S_IMODE(target.stat().st_mode) == 0o600

@@ -80,9 +80,11 @@ def _host_matches_allow_list(hostname: str, allow_hosts: tuple[str, ...]) -> boo
 def validate_fetch_url(url: str, allow_hosts: tuple[str, ...] = ()) -> UrlCheck:
     """Validate an http(s) URL and block private/link-local destinations.
 
-    DNS is resolved now and every returned address is checked. This reduces the
-    obvious SSRF surface, though it cannot fully eliminate DNS rebinding; the
-    downloader is still treated as untrusted.
+    DNS is resolved now and every returned address is checked.
+    :class:`PinnedHostTransport` then connects to one of those exact addresses,
+    so a second, hostile DNS answer cannot redirect a direct download. yt-dlp
+    resolves names inside its own process and is only covered by the offline
+    guard and the size cap.
     """
     parts = urlsplit(url)
     if parts.scheme not in {"http", "https"}:
@@ -143,15 +145,88 @@ class OfflineGuardTransport(httpx.BaseTransport):
         self._transport.close()
 
 
+def _format_host(host: str) -> str:
+    if ":" in host and not host.startswith("["):
+        return f"[{host}]"
+    return host
+
+
+class PinnedHostTransport(httpx.BaseTransport):
+    """Connect to the address that was validated, not a second DNS answer.
+
+    ``validate_fetch_url`` resolves a host and rejects private results, but a
+    plain client would resolve again when it connects, leaving a rebinding
+    window. This transport rewrites the request to the checked IP, keeps the
+    original ``Host`` header, and sets TLS ``sni_hostname`` so certificate
+    verification still matches the hostname.
+    """
+
+    def __init__(
+        self,
+        transport: httpx.BaseTransport,
+        *,
+        allow_hosts: tuple[str, ...] = (),
+    ) -> None:
+        self._transport = transport
+        self._allow_hosts = allow_hosts
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        if is_loopback_host(host) or _host_matches_allow_list(host, self._allow_hosts):
+            return self._transport.handle_request(request)
+
+        check = validate_fetch_url(str(request.url), self._allow_hosts)
+        default_port = 443 if request.url.scheme == "https" else 80
+        port = request.url.port
+        host_header = _format_host(host)
+        if port not in (None, default_port):
+            host_header = f"{host_header}:{port}"
+
+        errors: list[httpx.TransportError] = []
+        for ip in check.resolved_ips:
+            authority = _format_host(ip)
+            if port not in (None, default_port):
+                authority = f"{authority}:{port}"
+            target = httpx.URL(f"{request.url.scheme}://{authority}{request.url.raw_path.decode()}")
+            headers = request.headers.copy()
+            headers["Host"] = host_header
+            pinned = httpx.Request(
+                method=request.method,
+                url=target,
+                headers=headers,
+                content=request.stream,
+                extensions={**request.extensions, "sni_hostname": host},
+            )
+            try:
+                return self._transport.handle_request(pinned)
+            except httpx.TransportError as exc:  # try the next checked address
+                errors.append(exc)
+        if not errors:
+            raise httpx.ConnectError("The URL host had no checked address to connect to.")
+        raise errors[-1]
+
+    def close(self) -> None:
+        self._transport.close()
+
+
 def build_http_client(
     settings: AppSettings,
     *,
     timeout: float = 120.0,
     transport: httpx.BaseTransport | None = None,
     headers: dict[str, str] | None = None,
+    pin_hosts: bool = False,
 ) -> httpx.Client:
-    """Build an httpx client with offline-mode enforcement."""
+    """Build an httpx client with offline-mode enforcement.
+
+    ``pin_hosts`` is for untrusted URL ingestion: it additionally connects to
+    the exact address that :func:`validate_fetch_url` approved.
+    """
     base_transport: httpx.BaseTransport = transport or httpx.HTTPTransport()
+    if pin_hosts:
+        base_transport = PinnedHostTransport(
+            base_transport, allow_hosts=tuple(settings.allow_private_hosts)
+        )
     guarded = OfflineGuardTransport(base_transport, offline=settings.offline)
     all_headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if headers:

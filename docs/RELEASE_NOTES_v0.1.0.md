@@ -82,8 +82,9 @@ network and is the fastest way to confirm the install.
   providers. See `docs/BENCHMARKS.md` for the **not run** table.
 - URL ingest is best-effort through yt-dlp; sites that require login, DRM, or
   region access are not automated. Browser cookies are opt-in and off by default.
-- Direct URL downloads have no byte cap beyond free-disk checks.
-- DNS rebinding is narrowed but not eliminated; see `docs/TODO.md`.
+- Direct URL downloads connect to the checked IP and are capped at 8 GiB by
+  default (`VTR_MAX_DOWNLOAD_BYTES`). yt-dlp handles its own redirects and is
+  covered by the offline guard rather than IP pinning.
 - The API is loopback-only and unauthenticated by design. Do not bind it to a
   public interface without your own authenticated proxy.
 - PDF export needs the optional `pdf` extra (`uv sync --extra pdf`).

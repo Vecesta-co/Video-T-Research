@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from video_t_research.pipeline.upload import UploadSession
 from video_t_research.server.app import create_app
 from video_t_research.settings import AppSettings, Profile
 
@@ -388,3 +390,26 @@ def test_unknown_jobs_and_frames_return_errors(workbench: Workbench) -> None:
     assert traversal.status_code == 404
     inaccessible = client.get(f"/api/jobs/{workbench.job_id}/frames/missing.jpg")
     assert inaccessible.status_code == 404
+
+
+def test_startup_prunes_abandoned_upload_sessions(tmp_path: Path) -> None:
+    settings = AppSettings(
+        config_file=tmp_path / "config" / "config.json",
+        data_dir=tmp_path / "data",
+        profile=Profile.LITE,
+        offline=True,
+    )
+    settings.ensure_directories()
+    sessions = settings.data_dir / "uploads" / "sessions"
+    stale = UploadSession.create(sessions, "old.mp4")
+    fresh = UploadSession.create(sessions, "new.mp4")
+    old = time.time() - 48 * 3600
+    os.utime(stale.staging_dir, (old, old))
+    for path in stale.staging_dir.iterdir():
+        os.utime(path, (old, old))
+
+    with TestClient(create_app(settings)):
+        pass
+
+    assert not stale.staging_dir.exists()
+    assert fresh.staging_dir.exists()

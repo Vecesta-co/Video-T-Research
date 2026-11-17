@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 from contextlib import suppress
 from pathlib import Path
 from typing import Any, Protocol
@@ -21,6 +20,7 @@ import keyring
 from keyring.errors import KeyringError
 
 from video_t_research.logging import register_secret
+from video_t_research.utils.paths import restrict_file_permissions
 
 SERVICE_NAME = "video-t-research"
 FALLBACK_FILENAME = "keys.json"
@@ -132,8 +132,7 @@ class KeyStore:
             os.replace(temp_path, self.fallback_path)
         finally:
             temp_path.unlink(missing_ok=True)
-        with suppress(OSError):
-            self.fallback_path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+        restrict_file_permissions(self.fallback_path)
 
 
 def redact_secrets(text: str, secrets: list[str]) -> str:

@@ -112,7 +112,7 @@ def _download_direct(
     current = url
     headers = {"Accept": "*/*"}
     emit(progress, "ingest", 0.02, "Contacting media host")
-    with build_http_client(settings, timeout=60.0, headers=headers) as client:
+    with build_http_client(settings, timeout=60.0, headers=headers, pin_hosts=True) as client:
         for _redirect in range(MAX_REDIRECTS + 1):
             check_ingest_url(current, settings)
             response = client.send(httpx.Request("GET", current), stream=True)
@@ -137,25 +137,47 @@ def _download_direct(
                         hint="Use the page URL (yt-dlp handles it) or a direct media file URL.",
                     )
                 total = int(response.headers.get("content-length", "0") or 0)
+                cap = settings.max_download_bytes
+                if total and total > cap:
+                    raise MediaError(
+                        f"The download is {total} bytes, above the {cap} byte download cap.",
+                        hint=(
+                            "Download the file yourself and upload it, or raise "
+                            "VTR_MAX_DOWNLOAD_BYTES for this install."
+                        ),
+                    )
                 if total and free_space_bytes(destination_dir) < total + (64 * 1024 * 1024):
                     raise MediaError("Not enough free disk space to download this media.")
                 temp_path = destination.with_suffix(destination.suffix + ".part")
                 received = 0
-                with temp_path.open("wb") as handle:
-                    for block in response.iter_bytes(_CHUNK):
-                        handle.write(block)
-                        received += len(block)
-                        if total:
-                            fraction = 0.05 + 0.9 * (received / total)
-                        else:
-                            fraction = min(0.95, received / (50 * 1024 * 1024))
-                        emit(
-                            progress,
-                            "ingest",
-                            fraction,
-                            "Downloading media",
-                            detail={"bytes_read": received, "bytes_total": total or None},
-                        )
+                try:
+                    with temp_path.open("wb") as handle:
+                        for block in response.iter_bytes(_CHUNK):
+                            received += len(block)
+                            if received > cap:
+                                raise MediaError(
+                                    f"The download passed the {cap} byte download cap.",
+                                    hint=(
+                                        "A server that omits Content-Length can still stream "
+                                        "more than the cap; download the file yourself and "
+                                        "upload it, or raise VTR_MAX_DOWNLOAD_BYTES."
+                                    ),
+                                )
+                            handle.write(block)
+                            if total:
+                                fraction = 0.05 + 0.9 * (received / total)
+                            else:
+                                fraction = min(0.95, received / (50 * 1024 * 1024))
+                            emit(
+                                progress,
+                                "ingest",
+                                fraction,
+                                "Downloading media",
+                                detail={"bytes_read": received, "bytes_total": total or None},
+                            )
+                except BaseException:
+                    temp_path.unlink(missing_ok=True)
+                    raise
                 temp_path.replace(destination)
                 emit(progress, "ingest", 1.0, "Download complete")
                 return DownloadResult(
@@ -187,6 +209,7 @@ def _ytdlp_command(
         runtime = detect_js_runtime(settings.yt_dlp_js_runtime)
         command.extend(js_runtime_arguments(runtime))
         command.extend(cookie_arguments(settings))
+        command.extend(["--max-filesize", str(settings.max_download_bytes)])
     command.extend(
         [
             "--output",

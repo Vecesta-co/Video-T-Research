@@ -81,7 +81,8 @@ and never touches the network.
 ## API keys
 
 - Lookup order: environment variable, OS keyring, owner-only fallback file
-  (`keys.json`, mode `0600`).
+  (`keys.json`). POSIX gets mode `0600`; Windows gets an explicit owner-only ACL
+  through `icacls` rather than inherited profile permissions.
 - Keys are registered for redaction and replaced with `[redacted]` before a log
   record is formatted. Provider error bodies are redacted before they reach the
   UI or CLI.

@@ -30,6 +30,11 @@ Seven categories were reviewed against the source at the v0.1.0 release:
 | Medium | Uploads had no upper bound, so a local client could fill the disk with one resumable session. `pipeline/upload.py` | Enforce a 32 GiB per-upload cap at create and append time. `pipeline/upload.py:33`, `:84`, `:139` | `test_upload_size_is_capped` |
 | Low | `katex@0.16.47`, pulled transitively through `markmap-lib`, carried CVE-2026-103923 (prototype-pollution XSS). | Pin `katex@^0.19.1` with an npm `overrides` entry; rebuild and re-scan. `web/package.json:26` | `npm run build`, Trivy npm scan, Playwright smoke |
 | Low | A stale `src/video_t_research/webdist` copy shadowed a fresh `web/dist` build in a source checkout, so the browser could run old code during audits. `server/app.py:148` | Prefer the checkout build, then the packaged copy; extracted and tested `pick_ui_directory`. `server/app.py:148` | `test_fresh_checkout_ui_beats_stale_package_copy` |
+| Medium | DNS rebinding window in URL ingest: the host was resolved for the SSRF check and again for the connection, so a hostile resolver could answer differently the second time. `netguard.py:152` | `PinnedHostTransport` rewrites direct downloads to the approved address, keeps the original `Host` header, sets TLS `sni_hostname`, and retries the next checked IP on a transport error. `netguard.py:152`, `pipeline/url.py:115` | `test_pinned_transport_connects_to_the_checked_address`, `test_pinned_transport_falls_back_to_the_next_checked_address`, `test_pinned_transport_leaves_loopback_and_allow_listed_hosts_alone` |
+| Medium | Direct media URLs had no size cap, so a public URL could stream until the disk filled. `pipeline/url.py:140` | Added `AppSettings.max_download_bytes` (default 8 GiB, `VTR_MAX_DOWNLOAD_BYTES`), enforced on the declared `Content-Length` and on streamed bytes, and passed to yt-dlp as `--max-filesize`. `settings.py:116`, `pipeline/url.py:140`, `pipeline/url.py:212` | `test_direct_download_rejects_declared_size_over_cap`, `test_direct_download_stops_a_stream_that_exceeds_the_cap`, `test_direct_download_cap_is_configurable_from_the_environment`, `test_ytdlp_command_enforces_the_download_cap` |
+| Medium | Abandoned resumable uploads were never garbage-collected. `pipeline/upload.py:241` | Startup sweep plus `vtr uploads prune --older-than-hours N [--json]`; only safe session-named folders are touched. `server/app.py:78`, `pipeline/upload.py:241`, `cli/main.py:184` | `test_prune_uploads_removes_only_stale_sessions`, `test_prune_uploads_ignores_unknown_entries_and_missing_root`, `test_uploads_prune_removes_stale_sessions`, `test_startup_prunes_abandoned_upload_sessions` |
+| Medium | The fallback key file was `0600` on POSIX but inherited the profile-directory ACL on Windows. `utils/paths.py:174` | `restrict_file_permissions` applies `icacls /inheritance:r /grant:r <user>:F` on Windows and is called for the key file and the config file. `utils/paths.py:174`, `keys.py:135`, `settings.py:254` | `test_windows_fallback_file_gets_an_explicit_acl`, `test_posix_permissions_skip_the_windows_acl` |
+| Medium | GitHub Actions were pinned to major tags, not commit SHAs. `.github/workflows/ci.yml`, `.github/workflows/release.yml` | Every `uses:` now names a 40-character commit with a `# vX.Y.Z` comment, including `pypa/gh-action-pypi-publish` on a branch SHA. | `test_every_action_is_pinned_to_a_full_commit_sha`, `test_release_tests_before_it_builds`, `test_release_publishes_an_attested_container` |
 
 All fixes were made with a failing test first where practical. The full gate
 (`pytest` with coverage, `ruff`, `ruff format --check`, `mypy`) passes locally on
@@ -39,30 +44,19 @@ Windows; cross-platform CI is the remaining confirmation.
 
 ### Medium
 
-- **DNS rebinding window in URL ingest.** `validate_fetch_url` resolves the host
-  and checks every address, but the downloader resolves again. A hostile DNS
-  server can return a public address for the check and a private one for the
-  fetch. Tracked in `netguard.py:80`. Mitigation would pin the checked address
-  into the connection or use a custom resolver. Documented, not fixed in v0.1.
-- **No download size cap for direct media URLs.** A public URL can stream an
-  arbitrarily large file until the disk fills; only free-space checks stop it.
-  `pipeline/url.py` direct-download path. A per-run `Content-Length`/byte cap
-  (configurable) is the fix.
-- **Abandoned upload sessions are never garbage-collected.** Each `.part` file is
-  capped at 32 GiB, but many sessions can accumulate. Add a startup sweep and a
-  `vtr uploads prune` command.
-- **Fallback key file permissions are POSIX-only.** `keys.py` sets `0600`, but on
-  Windows the ACL is inherited from the profile directory. Document the location
-  or use `icacls` on Windows.
-- **GitHub Actions are pinned to major tags, not commit SHAs.** A compromised tag
-  could run arbitrary code in CI with release credentials. Pin every `uses:` to a
-  SHA (`.github/workflows/ci.yml`, `release.yml`).
 - **`scripts/licenses.py` output is platform-dependent.** The committed
   `docs/THIRD_PARTY.md` is a snapshot from one environment; optional extras and
   platform markers can differ. CI uploads the authoritative report per run.
 
 ### Low
 
+- **Direct downloads and yt-dlp follow redirects differently.** Direct downloads
+  re-validate each redirect target through `PinnedHostTransport`; yt-dlp handles
+  its own redirects inside the child process and is covered by the offline guard
+  only. Both paths remain subject to the download cap.
+- **Download and upload caps are byte counts, not per-host quotas.** One run can
+  still pull 8 GiB (`VTR_MAX_DOWNLOAD_BYTES`) or stage 32 GiB. Lower the cap on
+  metered or small disks.
 - **Loopback origins on any port are trusted.** A malicious local page served
   from `http://127.0.0.1:9999` can call the API. This requires local code
   execution, which is already outside the threat model, but a per-install token
@@ -90,7 +84,8 @@ Windows; cross-platform CI is the remaining confirmation.
 - [x] All export formats implemented: Markdown + images, self-contained HTML,
       JSON, Obsidian vault, SRT, VTT, optional PDF.
 - [x] CLI: `run <file|url|folder> --profile --out`, `serve`, `doctor`,
-      `export <job> --format`, `ask <job> "question"`, `jobs list`.
+      `export <job> --format`, `ask <job> "question"`, `jobs list`,
+      `uploads prune`.
 - [x] Folder runs continue past failures and exit non-zero if any video fails.
 - [x] Golden-file tests for Markdown and JSON; offline HTML link test.
 - [x] Coverage gate of 80% on `pipeline`, `providers`, and `store`.

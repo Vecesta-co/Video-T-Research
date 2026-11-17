@@ -55,6 +55,7 @@ personal paths first.
 | Private, paywalled, DRM, or region-locked page | Not supported. Download a file you have the right to use and upload it. |
 | A direct `.mp4` URL works but a page does not | Use the page URL with yt-dlp, or the direct media URL if the server allows it. |
 | Cookies were enabled and now every request fails | Turn the selector off in Settings; the value is a browser name, not a cookie file. |
+| `The download ... is above the ... byte download cap` | Raise `VTR_MAX_DOWNLOAD_BYTES` (default 8 GiB), or download the file yourself and upload it. |
 
 Browser cookies are off by default. The app never logs, copies, or stores cookie
 contents. You must have the right to process any video you submit.
@@ -69,6 +70,7 @@ contents. You must have the right to process any video you submit.
 | Resume starts from the beginning | A required artifact is missing or corrupt. Check `data/jobs/<id>/` and the job log. |
 | Job failed and the folder run stopped | Folder runs continue by design; check the exit code and the per-file summary. |
 | Delete did not remove files | Close any player holding the file, then delete again; Windows can lock a video briefly. |
+| Abandoned uploads are using disk | Run `vtr uploads prune --older-than-hours 24 --json`. The server also sweeps sessions untouched for 24 hours at startup. |
 
 ## Settings and secrets
 

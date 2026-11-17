@@ -12,8 +12,6 @@ from __future__ import annotations
 
 import json
 import os
-import stat
-from contextlib import suppress
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, cast
@@ -21,6 +19,8 @@ from typing import Any, cast
 from platformdirs import user_config_dir
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from video_t_research.utils.paths import restrict_file_permissions
 
 CONFIG_FILENAME = "config.json"
 ENV_PREFIX = "VTR_"
@@ -113,6 +113,7 @@ class AppSettings(BaseSettings):
     provider_base_urls: dict[str, str] = Field(default_factory=dict)
     yt_dlp_cookies_from_browser: str | None = None
     yt_dlp_js_runtime: str = "auto"
+    max_download_bytes: int = Field(default=8 * 1024**3, ge=1)
 
     stt: SlotSettings = Field(default_factory=SlotSettings)
     vision: SlotSettings = Field(default_factory=SlotSettings)
@@ -193,6 +194,7 @@ def _env_overrides() -> dict[str, Any]:
         "LOG_LEVEL": "log_level",
         "YT_DLP_COOKIES_FROM_BROWSER": "yt_dlp_cookies_from_browser",
         "YT_DLP_JS_RUNTIME": "yt_dlp_js_runtime",
+        "MAX_DOWNLOAD_BYTES": "max_download_bytes",
     }
     for env_name, field_name in scalar_fields.items():
         raw = os.environ.get(f"{ENV_PREFIX}{env_name}")
@@ -249,8 +251,7 @@ def _write_private_json(path: Path, payload: dict[str, Any]) -> None:
         os.replace(temp_path, path)
     finally:
         temp_path.unlink(missing_ok=True)
-    with suppress(OSError):
-        path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    restrict_file_permissions(path)
 
 
 def save_settings(settings: AppSettings) -> Path:

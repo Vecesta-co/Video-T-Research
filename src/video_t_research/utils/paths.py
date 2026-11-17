@@ -9,8 +9,12 @@ import hashlib
 import json
 import os
 import re
+import stat
+import subprocess
+import sys
 import tempfile
 from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -165,3 +169,29 @@ def relative_to(path: Path, root: Path) -> str:
 def unique_stem(path: Path) -> str:
     """Return a short, safe stem from a filename."""
     return safe_filename(path.stem, fallback="video", max_length=48)
+
+
+def restrict_file_permissions(path: Path, *, platform: str | None = None) -> bool:
+    """Make a secrets file owner-only, with an explicit ACL on Windows.
+
+    ``chmod`` only maps to the read-only flag on Windows, so a fallback key file
+    would otherwise inherit every principal granted on the profile directory.
+    Returns ``True`` when an ACL was applied.
+    """
+    with suppress(OSError):
+        path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    if (platform or sys.platform) != "win32":
+        return False
+    user = os.environ.get("USERNAME")
+    if not user:
+        return False
+    try:
+        completed = subprocess.run(
+            ["icacls", str(path), "/inheritance:r", "/grant:r", f"{user}:F"],
+            check=False,
+            capture_output=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return completed.returncode == 0

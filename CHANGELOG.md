@@ -67,7 +67,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - React workspace with Home, Processing, Workspace, Library, and Settings screens;
   dark/light themes, keyboard navigation, bundled fonts, Recharts, and Markmap.
 - CLI commands for `doctor`, `models pull`, `ingest`, `run` (file, URL, folder),
-  `export`, `ask`, `list`, `jobs list`, `show`, `cancel`, and `serve`.
+  `export`, `ask`, `list`, `jobs list`, `show`, `cancel`, `uploads prune`, and
+  `serve`.
 - Exports: Markdown with an images folder, self-contained interactive HTML with
   embedded thumbnails and click-to-seek, JSON, an Obsidian vault with chapter
   notes and entity wikilinks, SRT, VTT, and optional PDF via the `pdf` extra.
@@ -94,6 +95,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - URL ingest now rejects shared address space, benchmarking, and other special-use
   ranges by requiring a globally routable IP.
+- Direct downloads connect to the exact address that passed the SSRF check
+  (`PinnedHostTransport`), closing the DNS-rebinding window; the original `Host`
+  header and TLS SNI are preserved.
+- A configurable download cap (`VTR_MAX_DOWNLOAD_BYTES`, 8 GiB default) is
+  enforced on declared and streamed bytes and passed to yt-dlp as
+  `--max-filesize`, with a plain-language failure.
+- Abandoned upload staging folders are swept at startup, and
+  `vtr uploads prune [--older-than-hours N] [--json]` removes the rest.
+- On Windows the fallback key file and the config file get an explicit
+  owner-only ACL instead of inheriting the profile-directory permissions.
+- Every GitHub Action is pinned to a full commit SHA, and the release workflow
+  runs tests before building and gated publication.
 - Cross-origin browser requests to the loopback API are rejected, and interactive
   API docs are disabled so the app never loads Swagger assets from a CDN.
 - Prompt delimiters are escaped in vision and synthesis context so untrusted

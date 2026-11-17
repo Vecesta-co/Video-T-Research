@@ -6,11 +6,11 @@
 > plausible.
 >
 > - **Before:** 2026-11-13, commit `09d4967`.
-> - **After:** 2026-11-14, either the final release commit or the commit named in
+> - **After:** 2026-11-16, either the final release commit or the commit named in
 >   each row. The after-state section records what changed and what is still
 >   blocked.
 
-## After-state (2026-11-14)
+## After-state (2026-11-16)
 
 The P0 and P1 gaps in section 4 were worked one commit at a time, each with a
 regression test. This table is the short version; the evidence follows.
@@ -32,13 +32,13 @@ regression test. This table is the short version; the evidence follows.
 
 ```text
 $ .venv\Scripts\python.exe -m pytest -q
-318 passed, 1 skipped, 1 warning in 22.46s
+341 passed, 1 skipped, 1 warning in 13.18s
 
 $ .venv\Scripts\python.exe -m ruff check src tests scripts eval
 All checks passed!
 
 $ .venv\Scripts\python.exe -m ruff format --check src tests scripts eval
-101 files already formatted
+103 files already formatted
 
 $ .venv\Scripts\python.exe -m mypy src
 Success: no issues found in 53 source files
@@ -238,8 +238,8 @@ TOTAL   6979 statements   1175 missing   2062 branches   384 partial   80%
 
 11. Split the five files over 600 lines; add a dead-code scan.
 12. Code-split the 1.4 MB web bundle; lazy-load charts and markmap.
-13. Add rate limiting and an upload-session garbage collector (already in
-    `docs/TODO.md`).
+13. Add rate limiting (the upload-session garbage collector now ships as
+    `vtr uploads prune` and a startup sweep).
 14. Add cross-video collections, cloud STT, and diarization (roadmap).
 
 ## 5. What this report does not prove

@@ -252,6 +252,11 @@ def classify_failure(output: str) -> FailureExplanation:
             "This video is unavailable or has been removed.",
             "Check the URL in a browser, or download the file yourself and upload it.",
         )
+    if "file is larger than" in text or "max-filesize" in text:
+        return FailureExplanation(
+            "The download is larger than the configured size cap.",
+            "Raise VTR_MAX_DOWNLOAD_BYTES, or download the file yourself and upload it.",
+        )
     if any(
         phrase in text
         for phrase in (

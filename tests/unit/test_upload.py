@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import hashlib
+import os
+import time
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,7 @@ from video_t_research.pipeline import upload as upload_module
 from video_t_research.pipeline.upload import (
     UploadSession,
     import_local_file,
+    prune_uploads,
     upload_status,
 )
 
@@ -128,3 +131,40 @@ def test_ten_gigabyte_sparse_upload_finalizes_without_reading_the_file(
     assert session.offset == size
     assert reads == [session.part_path]
     assert upload_status(session)["complete"] is True
+
+
+def test_prune_uploads_removes_only_stale_sessions(tmp_path: Path) -> None:
+    root = tmp_path / "sessions"
+    stale = UploadSession.create(root, "old.mp4")
+    fresh = UploadSession.create(root, "new.mp4")
+    old = time.time() - 48 * 3600
+    os.utime(stale.staging_dir, (old, old))
+    for path in stale.staging_dir.iterdir():
+        os.utime(path, (old, old))
+
+    removed = prune_uploads(root, older_than_s=24 * 3600, now=time.time())
+
+    assert [path.name for path in removed] == [stale.upload_id]
+    assert not stale.staging_dir.exists()
+    assert fresh.staging_dir.exists()
+
+
+def test_prune_uploads_ignores_unknown_entries_and_missing_root(tmp_path: Path) -> None:
+    root = tmp_path / "sessions"
+    root.mkdir()
+    (root / "not-a-session.txt").write_text("keep", encoding="utf-8")
+
+    assert prune_uploads(root, older_than_s=0, now=time.time()) == []
+    assert (root / "not-a-session.txt").is_file()
+    assert prune_uploads(tmp_path / "absent", older_than_s=0) == []
+
+
+def test_prune_uploads_keeps_a_session_whose_part_file_is_fresh(tmp_path: Path) -> None:
+    root = tmp_path / "sessions"
+    active = UploadSession.create(root, "active.mp4")
+    active.append(b"still arriving" * 100)
+    old = time.time() - 48 * 3600
+    os.utime(active.staging_dir, (old, old))
+
+    assert prune_uploads(root, older_than_s=24 * 3600, now=time.time()) == []
+    assert active.staging_dir.exists()

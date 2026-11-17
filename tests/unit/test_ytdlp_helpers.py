@@ -103,6 +103,7 @@ def test_version_lookup_does_not_import_yt_dlp(monkeypatch: pytest.MonkeyPatch) 
         ("ERROR: Video unavailable", "unavailable"),
         ("ERROR: Unable to download webpage: timed out", "network"),
         ("ERROR: Unsupported URL: https://example.com", "unsupported"),
+        ("ERROR: File is larger than max-filesize (9999 bytes > 10 bytes)", "size cap"),
     ],
 )
 def test_failures_map_to_plain_language(output: str, expected: str) -> None:

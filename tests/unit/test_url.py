@@ -203,6 +203,64 @@ def test_direct_download_checks_free_disk_space(
         )
 
 
+def test_direct_download_rejects_declared_size_over_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _patch_client(
+        monkeypatch,
+        lambda _request: httpx.Response(
+            200, content=b"x" * 8, headers={"content-length": "8", "content-type": "video/mp4"}
+        ),
+    )
+    settings = _settings(tmp_path, allow=["127.0.0.1"]).model_copy(update={"max_download_bytes": 4})
+    with pytest.raises(MediaError, match="download cap"):
+        _download_direct(
+            "http://127.0.0.1:8000/clip.mp4",
+            tmp_path / "media",
+            settings,
+            None,
+        )
+    assert not (tmp_path / "media" / "clip.mp4").exists()
+
+
+def test_direct_download_stops_a_stream_that_exceeds_the_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # No Content-Length: the cap must be enforced while bytes arrive, not only
+    # from the declared size, or a chunked response can fill the disk.
+    _patch_client(
+        monkeypatch,
+        lambda _request: httpx.Response(
+            200, content=b"y" * 4096, headers={"content-type": "video/mp4"}
+        ),
+    )
+    settings = _settings(tmp_path, allow=["127.0.0.1"]).model_copy(
+        update={"max_download_bytes": 1024}
+    )
+    (tmp_path / "media").mkdir()
+    with pytest.raises(MediaError, match="download cap"):
+        _download_direct(
+            "http://127.0.0.1:8000/clip.mp4",
+            tmp_path / "media",
+            settings,
+            None,
+        )
+    assert list((tmp_path / "media").glob("*")) == []
+
+
+def test_direct_download_cap_is_configurable_from_the_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("VTR_MAX_DOWNLOAD_BYTES", "1234")
+    settings = url_module.AppSettings(
+        config_file=tmp_path / "config.json",
+        data_dir=tmp_path / "data",
+        offline=False,
+        allow_private_hosts=["127.0.0.1"],
+    )
+    assert settings.max_download_bytes == 1234
+
+
 def test_direct_download_uses_safe_fallback_name(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -408,6 +466,14 @@ def test_ytdlp_command_passes_detected_runtime_and_cookies(
 
     assert command[command.index("--js-runtimes") + 1] == "node"
     assert command[command.index("--cookies-from-browser") + 1] == "firefox:default"
+
+
+def test_ytdlp_command_enforces_the_download_cap(tmp_path: Path) -> None:
+    settings = _settings(tmp_path).model_copy(update={"max_download_bytes": 2048})
+
+    command = _ytdlp_command("https://example.com/watch?v=1", tmp_path, settings)
+
+    assert command[command.index("--max-filesize") + 1] == "2048"
 
 
 def test_ytdlp_bot_check_is_explained_in_plain_language(

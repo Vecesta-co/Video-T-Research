@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles
 
 from video_t_research import __version__
 from video_t_research.errors import VideoTResearchError
+from video_t_research.pipeline.upload import prune_uploads
 from video_t_research.server.routes import router
 from video_t_research.server.runner import JobRunner
 from video_t_research.settings import AppSettings, load_settings
@@ -74,6 +75,9 @@ def create_app(settings: AppSettings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        removed = prune_uploads(resolved.data_dir / "uploads" / "sessions")
+        if removed:
+            LOGGER.info("Removed %s abandoned upload session(s)", len(removed))
         runner = JobRunner(resolved)
         app.state.runner = runner
         recovered = runner.recover()

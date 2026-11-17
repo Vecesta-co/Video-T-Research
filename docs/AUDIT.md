@@ -71,6 +71,11 @@ The first scan did exactly that. The recorded result is the scoped scan.
 | Medium | Uploads had no upper bound; one resumable session could fill the disk. `pipeline/upload.py` | 32 GiB cap at create and append time. `pipeline/upload.py:33`, `:84`, `:139` | `test_upload_size_is_capped`, `test_ten_gigabyte_sparse_upload_finalizes_without_reading_the_file` |
 | Low (new) | `katex@0.16.47` (transitive via `markmap-lib`) had a low-severity prototype-pollution XSS advisory, fixed in 0.18.2. | Pin `katex@^0.19.1` with an npm `overrides` entry; rebuild and re-scan. `web/package.json:26` | `npm run build`, Trivy npm scan (0 findings), Playwright smoke |
 | Low (new) | A stale `src/video_t_research/webdist` copy shadowed a fresh `web/dist` build in a source checkout, so the browser could run old code during audits. `server/app.py:148` | Prefer the checkout build, then the packaged copy; extracted `pick_ui_directory`. `server/app.py:148-166` | `test_fresh_checkout_ui_beats_stale_package_copy` |
+| Medium (new) | DNS rebinding window: the host was resolved for the SSRF check and again for the connection, so a hostile resolver could answer differently the second time. `netguard.py:154` | `PinnedHostTransport` rewrites the direct download to the approved IP, keeps `Host`, sets TLS `sni_hostname`, and tries the next checked address on a transport error. `netguard.py:154-207`, `pipeline/url.py:115` | `test_pinned_transport_connects_to_the_checked_address`, `test_pinned_transport_falls_back_to_the_next_checked_address`, `test_pinned_transport_leaves_loopback_and_allow_listed_hosts_alone` |
+| Medium (new) | Direct media URLs had no size cap, so a public URL could stream until the disk filled. `pipeline/url.py:140` | `max_download_bytes` (default 8 GiB, `VTR_MAX_DOWNLOAD_BYTES`) enforced on the declared length and on streamed bytes, and passed to yt-dlp as `--max-filesize`. `settings.py:116`, `pipeline/url.py:140-175`, `:212` | `test_direct_download_rejects_declared_size_over_cap`, `test_direct_download_stops_a_stream_that_exceeds_the_cap`, `test_direct_download_cap_is_configurable_from_the_environment`, `test_ytdlp_command_enforces_the_download_cap` |
+| Medium (new) | Abandoned resumable upload folders were never garbage-collected. `pipeline/upload.py:241` | Startup sweep and `vtr uploads prune --older-than-hours N [--json]`; only safe session-named folders are removed. `server/app.py:78`, `pipeline/upload.py:241-274`, `cli/main.py:184` | `test_prune_uploads_removes_only_stale_sessions`, `test_prune_uploads_ignores_unknown_entries_and_missing_root`, `test_uploads_prune_removes_stale_sessions`, `test_startup_prunes_abandoned_upload_sessions` |
+| Medium (new) | The fallback key file was `0600` on POSIX but inherited the profile-directory ACL on Windows. `utils/paths.py:174` | `restrict_file_permissions` applies `icacls /inheritance:r /grant:r <user>:F` on Windows for the key file and the config file. `utils/paths.py:174-198`, `keys.py:135`, `settings.py:254` | `test_windows_fallback_file_gets_an_explicit_acl`, `test_posix_permissions_skip_the_windows_acl` |
+| Medium (new) | GitHub Actions were pinned to major tags, not commit SHAs, so a moved tag could run arbitrary code with release credentials. `.github/workflows/*.yml` | Every `uses:` names a 40-character commit with a `# vX.Y.Z` comment; `pypa/gh-action-pypi-publish` is pinned to a branch SHA. | `test_every_action_is_pinned_to_a_full_commit_sha`, `test_release_tests_before_it_builds`, `test_release_publishes_an_attested_container` |
 
 The two "new" rows came from this audit, not the earlier review. The stale UI
 copy is a correctness and supply-chain issue: it can make a shipped fix appear
@@ -81,15 +86,17 @@ present in tests while the browser runs the old bundle.
 ### Offline mode
 
 `OfflineGuardTransport` rejects every non-loopback host at the transport layer
-before a connection is opened (`netguard.py:130-140`). `build_http_client` is the
+before a connection is opened (`netguard.py:132-145`). `build_http_client` is the
 only HTTP client used by providers, doctor checks, and URL metadata
-(`netguard.py:146`). The test parameterises loopback names, private ranges,
+(`netguard.py:210`). The test parameterises loopback names, private ranges,
 shared space, link-local, multicast, and public hosts (`test_security.py:63`).
 
 URL ingest additionally validates the scheme, rejects embedded credentials,
 resolves the hostname, and rejects any non-global result unless the host is
-explicitly allow-listed (`netguard.py:80-127`). The remaining DNS-rebinding
-window is listed in TODO.
+explicitly allow-listed (`netguard.py:80`). Direct downloads then connect to
+the checked address through `PinnedHostTransport` (`netguard.py:154-207`), which
+also covers each redirect hop. yt-dlp resolves names inside its own process, so
+it is covered by the offline guard and the size cap rather than by IP pinning.
 
 ### Browser
 
@@ -137,9 +144,10 @@ Browser cookies are opt-in and off by default (`settings.py`,
   `.gitleaksignore`. A second scan reports no leaks.
 - **Docker:** Trivy reports no Dockerfile misconfigurations. The image runs as a
   non-root user and the compose file publishes the API on loopback only.
-- **Actions:** workflows are still pinned to major tags, not SHAs. This is a
-  medium supply-chain gap in TODO; it cannot be fixed without network access to
-  resolve the SHAs, and it is not a runtime risk.
+- **Actions:** every `uses:` in `.github/workflows/ci.yml` and
+  `.github/workflows/release.yml` is pinned to a full 40-character commit SHA with
+  a `# vX.Y.Z` comment; `pypa/gh-action-pypi-publish` is pinned to a branch SHA.
+  `tests/unit/test_workflows.py` fails if a tag or branch reference returns.
 
 ## Honesty and claims
 
@@ -175,10 +183,10 @@ file and exits non-zero.
 ## Remaining risk
 
 Medium and low findings are tracked with file references in [TODO.md](TODO.md):
-DNS rebinding, no direct-download byte cap, abandoned upload sessions, Windows
-ACL inheritance for the fallback key file, unpinned Actions, loopback origins on
-any port, best-effort log redaction, and the intentional inline CSS/JS in
-self-contained HTML exports.
+platform-dependent licence snapshots, loopback origins on any port, best-effort
+log redaction, and the intentional inline CSS/JS in self-contained HTML exports.
+The DNS-rebinding window, direct-download cap, upload cleanup, Windows ACL, and
+unpinned Actions are fixed, each with a regression test.
 
 None of these is a critical or high-severity issue under the documented threat
 model. They are not release blockers for a local-first 0.1.0, but they are not

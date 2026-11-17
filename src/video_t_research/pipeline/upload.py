@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -235,3 +236,39 @@ def upload_status(session: UploadSession) -> dict[str, Any]:
 
 def _safe_id(value: str) -> bool:
     return bool(value) and all(character.isalnum() or character in "-_" for character in value)
+
+
+def prune_uploads(
+    root: Path,
+    *,
+    older_than_s: float = 24 * 3600,
+    now: float | None = None,
+) -> list[Path]:
+    """Remove abandoned upload staging folders older than ``older_than_s``.
+
+    The activity time is the newest mtime of the session folder, its ``.part``
+    file, and its state file, so a long upload whose folder mtime is old is not
+    deleted while chunks are still arriving. Only folders with a safe session
+    identifier are touched; anything else in the directory is left alone.
+    """
+    if not root.is_dir():
+        return []
+    cutoff = (now if now is not None else time.time()) - max(0.0, older_than_s)
+    removed: list[Path] = []
+    for child in sorted(root.iterdir()):
+        if not child.is_dir() or not _safe_id(child.name):
+            continue
+        try:
+            activity = child.stat().st_mtime
+            for name in (PART_FILE, UPLOAD_STATE):
+                candidate = child / name
+                if candidate.exists():
+                    activity = max(activity, candidate.stat().st_mtime)
+            if activity >= cutoff:
+                continue
+        except OSError:
+            continue
+        shutil.rmtree(child, ignore_errors=True)
+        if not child.exists():
+            removed.append(child)
+    return removed

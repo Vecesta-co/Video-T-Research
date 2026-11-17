@@ -256,6 +256,7 @@ and setup commands.
 | `vtr jobs list [--limit N] [--status STATUS]` | Recent jobs |
 | `vtr show <job>` | Job metadata and artifacts |
 | `vtr cancel <job>` | Request cancellation; keep completed artifacts |
+| `vtr uploads prune [--older-than-hours N] [--json]` | Delete abandoned resumable upload staging folders |
 | `vtr serve [--host HOST] [--port PORT] [--no-open]` | Local web app and API |
 
 Stages run in this order:
@@ -329,6 +330,7 @@ Useful environment variables:
 | `VTR_ALLOW_PRIVATE_HOSTS` | Comma-separated URL-ingest allow list |
 | `VTR_YT_DLP_COOKIES_FROM_BROWSER` | Opt-in browser cookie selector, e.g. `firefox`; off by default |
 | `VTR_YT_DLP_JS_RUNTIME` | `auto`, `deno`, `node`, `bun`, `qjs`, or `none` |
+| `VTR_MAX_DOWNLOAD_BYTES` | Cap for a URL download or yt-dlp transfer; default 8 GiB |
 | `VTR_FAKE_PROVIDERS` | `1` routes all slots to deterministic fakes |
 | `VTR_STT__PROVIDER` / `_MODEL` | Speech slot |
 | `VTR_VISION__PROVIDER` / `_MODEL` | Vision slot |
@@ -385,8 +387,9 @@ These are real limits of v0.1.0, not roadmap wishes:
   accounts. Do not expose it to a network.
 - **No speaker diarization.** Two-person conversations are transcribed, not
   separated by speaker.
-- **Windows key-file permissions are inherited.** The OS keyring is used when
-  available; the fallback file relies on profile ACLs.
+- **Windows key-file permissions are explicit.** The OS keyring is preferred; the
+  fallback file gets an owner-only `icacls` ACL, but it is still plain text on the
+  local disk.
 - **The web bundle is one 1.4 MB chunk.** It works, but code splitting is in the
   roadmap.
 - **Only Chromium is in the browser gate.** Firefox and WebKit are not tested in
