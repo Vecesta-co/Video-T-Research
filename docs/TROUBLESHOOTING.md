@@ -96,6 +96,7 @@ contents. You must have the right to process any video you submit.
 
 | Symptom | Fix |
 | --- | --- |
+| `Docker Desktop is unable to start` on Windows | Install WSL 2 with `wsl --install`, reboot, then start Docker Desktop. Windows Pro can use the Hyper-V backend instead. |
 | Container cannot reach host Ollama | Set `OLLAMA_HOST=http://host.docker.internal:11434` and `VTR_OFFLINE=false` inside the container. |
 | Permission denied on `./data` or `./runs` | `sudo chown -R 10001:10001 data runs` on Linux. |
 | GPU not used | Install the NVIDIA Container Toolkit and grant the service a GPU; the image is CPU-first. |

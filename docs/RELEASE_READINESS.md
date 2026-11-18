@@ -92,7 +92,7 @@ guards it.
 
 | Blocker | What was tried | Result |
 | --- | --- | --- |
-| Docker build/run | `docker version`, `docker info`, `Start-Service com.docker.service` | Client 29.9.2 works; daemon pipe `dockerDesktopLinuxEngine` is missing; service start fails with access denied. `docker compose config` passes. |
+| Docker build/run | `docker version`, `docker info`, `Start-Service com.docker.service` | Client 29.9.2 works and Docker Desktop 4.98.0 is installed. WSL 2 is not installed, so Docker Desktop reports "Docker Desktop is unable to start"; the service start is also denied. `docker compose config` passes. |
 | Real Ollama benchmark | `vtr doctor`, model pull list | Ollama is not installed; no local models. |
 | Cloud benchmark | Environment check | `GEMINI`, `OPENAI`, `NVIDIA`, `DEEPSEEK` are absent. |
 | Live YouTube download | yt-dlp metadata attempt earlier | yt-dlp warns that a JavaScript runtime is required; `yt-dlp-ejs` is absent. Detection and fixes are implemented. |

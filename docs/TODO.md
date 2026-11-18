@@ -108,7 +108,7 @@ Windows; cross-platform CI is the remaining confirmation.
 - [x] Tag `v0.1.0` locally.
 - [ ] Confirm CI green on all six matrix jobs after the first push.
 - [ ] Build and run the Docker image on a machine with a running Docker daemon
-      (the maintainer environment could not start Docker Desktop).
+      (WSL 2 is missing here, so Docker Desktop reports it is unable to start).
 - [ ] Run `scripts/smoke_real.py` on a machine with Ollama and the profile models.
 - [ ] Push the repository and tag to GitHub, then publish the release.
 - [ ] Announce with the honest limitations listed in the README comparison.

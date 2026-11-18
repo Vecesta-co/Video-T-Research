@@ -15,7 +15,7 @@ These are release-quality gaps, not missing features. None blocks the local
 | Real cloud benchmark: Gemini, OpenAI, NVIDIA, DeepSeek reasoning | Proves slot switching with keys only, and documents cost/latency | 1 day | No keys |
 | Three real evaluation videos: slide talk, coding tutorial, two-person conversation | [QUALITY.md](QUALITY.md) currently scores a fake-provider fixture only | 1–2 days | Videos and ground truth must be recorded |
 | Two-hour pipeline soak with real models | Proves flat memory on a real workload, not a 60-second loop | 4 hours unattended | A 2-hour source and models |
-| Docker build and full job on a machine with a running daemon | The image is written and `compose config` validates, but it has never run | 2 hours | Docker Desktop cannot start on the build machine |
+| Docker build and full job on a machine with a running daemon | The image is written and `compose config` validates, but it has never run | 2 hours | WSL 2 is not installed, so Docker Desktop cannot start on the build machine |
 | CI green on Ubuntu/macOS/Windows × 3.11/3.12 | The matrix is committed but has never executed | 1 hour after first push | No remote |
 | Tag workflow dry run | Tests, build, release, optional PyPI, GHCR image with SBOM/provenance and a health smoke test are all written but have never executed | 2 hours | No remote and no credentials |
 | Mutation testing in CI (`mutmut` on moments + citation validator) | Stronger than line coverage for the two invariants that matter | 2 hours | CI job exists but has not run; native Windows unsupported |

@@ -77,7 +77,8 @@ These are the same honest limits as before, narrowed but not gone:
 - No real Ollama, Gemini, OpenAI, NVIDIA, or DeepSeek call was made.
 - No real YouTube video was downloaded end to end after the yt-dlp changes;
   extraction behaviour was unit-tested with mocked subprocess output.
-- No Docker image was built or run: the daemon is not running on this machine.
+- No Docker image was built or run: WSL 2 is not installed, so Docker Desktop
+  cannot start.
 - CI has never executed on GitHub, so the Ubuntu/macOS/Windows matrix is
   unverified.
 - Mutation testing is configured but has not run locally; native Windows is
@@ -111,7 +112,7 @@ and treated as **NOT READY** in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | `yt-dlp-ejs` | not installed |
 | Ollama | not installed |
 | Cloud keys | none set (`GEMINI`, `OPENAI`, `NVIDIA`, `DEEPSEEK` all absent) |
-| Docker | CLI present, daemon not running |
+| Docker | CLI present; Docker Desktop installed but WSL 2 missing, so the daemon cannot start |
 
 ## 1. Feature reality
 
