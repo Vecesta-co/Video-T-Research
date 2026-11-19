@@ -23,7 +23,7 @@ was run or an explicit **not run**.
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| Python test suite | **341 passed, 1 skipped** in 13.2 s | `.venv\Scripts\python.exe -m pytest -q` |
+| Python test suite | **342 passed, 1 skipped** in 15.6 s | `.venv\Scripts\python.exe -m pytest -q` |
 | Skip reason | optional `fpdf2` extra not installed | `tests/unit/test_export.py:284` |
 | Random order | 5/5 green with seeds 111–555 | [TESTING.md](TESTING.md) |
 | Ruff | clean | `ruff check src tests scripts eval` |
@@ -61,12 +61,14 @@ $ video-t-research --version
 Video-T-Research 0.1.0
 
 $ video-t-research serve --host 127.0.0.1 --port 8890
-GET /api/health -> {"status":"ok","version":"0.1.0","offline":true,"fake_providers":true}
-GET /            -> 200, 636 bytes, contains "Video-T-Research"
+GET /api/health -> {"status":"ok","name":"Video-T-Research","version":"0.1.0","offline":true,"profile":"auto","data_dir":"…","fake_providers":true}
+GET /            -> 200, 749 bytes, contains "Video-T-Research"
+GET /favicon.svg -> 200, image/svg+xml
 
 $ video-t-research run samples\sample.mp4 --profile lite --out …
 Export: …\Chapters\quarterly-research-briefing.md
-Export: …\Entities\northwind.md
+Export: …\Entities\revenue.md
+Export: …\Entities\supply-chain.md
 Export: …\transcript.srt
 Export: …\transcript.vtt
 exit=0

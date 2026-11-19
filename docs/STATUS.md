@@ -32,7 +32,7 @@ regression test. This table is the short version; the evidence follows.
 
 ```text
 $ .venv\Scripts\python.exe -m pytest -q
-341 passed, 1 skipped, 1 warning in 13.18s
+342 passed, 1 skipped, 1 warning in 15.56s
 
 $ .venv\Scripts\python.exe -m ruff check src tests scripts eval
 All checks passed!

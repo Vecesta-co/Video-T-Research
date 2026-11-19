@@ -27,7 +27,7 @@ uv run pytest -q
 Latest result:
 
 ```text
-341 passed, 1 skipped, 1 warning in 13.18s
+342 passed, 1 skipped, 1 warning in 15.56s
 ```
 
 The skip is the optional PDF export test; `fpdf2` is not installed in the
@@ -46,15 +46,15 @@ All three pass.
 ## Random-order runs
 
 `pytest-randomly` is a development dependency and runs automatically. Five
-consecutive runs on 2026-11-16 with explicit seeds:
+consecutive runs on 2026-11-19 with explicit seeds:
 
 | Run | Seed | Result |
 | ---: | ---: | --- |
-| 1 | 111 | 341 passed, 1 skipped |
-| 2 | 222 | 341 passed, 1 skipped |
-| 3 | 333 | 341 passed, 1 skipped |
-| 4 | 444 | 341 passed, 1 skipped |
-| 5 | 555 | 341 passed, 1 skipped |
+| 1 | 111 | 342 passed, 1 skipped |
+| 2 | 222 | 342 passed, 1 skipped |
+| 3 | 333 | 342 passed, 1 skipped |
+| 4 | 444 | 342 passed, 1 skipped |
+| 5 | 555 | 342 passed, 1 skipped |
 
 Five earlier unseeded runs were also green. Earlier work with seeds
 `3972882343` and `2956595819` failed six URL tests; the cause was order-dependent

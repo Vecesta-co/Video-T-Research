@@ -103,7 +103,7 @@ Full method and matrix: [UX.md](UX.md).
 
 | Metric | Result |
 | --- | ---: |
-| Python suite | 341 passed, 1 skipped in 13.2 s |
+| Python suite | 342 passed, 1 skipped in 15.6 s |
 | Skip reason | optional `fpdf2` extra not installed |
 | 60-second soak | 3,033 iterations, 0.01 MB retained growth (limit 24 MB), pass |
 | Playwright suite | 14 passed in 2.5 min |

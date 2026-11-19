@@ -30,6 +30,12 @@ are documented in [TODO.md](TODO.md), not hidden.
 | Offline enforcement | Blocks every non-loopback shape | `tests/unit/test_security.py:63` |
 | Quote integrity | Verbatim-only, property-tested | `src/video_t_research/synthesis.py`, `tests/unit/test_hypothesis_properties.py:54` |
 
+A re-scan on 2026-11-19 against the release-hardening tree repeated the Trivy
+and gitleaks runs: `uv.lock`, `web/package-lock.json`, and `Dockerfile` each
+reported 0 vulnerabilities, 0 secrets, and 0 misconfigurations, and gitleaks
+found 0 leaks across 24 commits. Bandit still reports 0 high, 4 medium false
+positives, and 14 low findings.
+
 ## Method and exact commands
 
 ```powershell
