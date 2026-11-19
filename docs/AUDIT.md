@@ -5,7 +5,8 @@ tested, what was found, what was fixed, and what remains. It is deliberately
 blunt: a clean tool report is not evidence that a claim is true.
 
 - **Auditor:** internal, hostile pass against the local release.
-- **Commit audited:** `760839d` plus the audit fixes in this change set.
+- **Commit audited:** `760839d`, with the audit fixes through `4e09757`; the
+  final `v0.1.0` tag points at the commit that contains this line.
 - **Platform:** Windows 11, Python 3.13, Node 22, Chromium (Playwright).
 - **Threat model:** a local user opens untrusted media, a public URL, or model
   output while the API is bound to loopback. The user's OS account is trusted.
@@ -14,7 +15,7 @@ blunt: a clean tool report is not evidence that a claim is true.
 
 ## Verdict
 
-No critical or high-severity issue remains open. Seven issues were fixed during
+No critical or high-severity issue remains open. Fourteen issues were fixed during
 the release audit; all have regression tests. The remaining medium/low findings
 are documented in [TODO.md](TODO.md), not hidden.
 
