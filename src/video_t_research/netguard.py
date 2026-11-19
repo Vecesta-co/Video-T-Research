@@ -184,10 +184,9 @@ class PinnedHostTransport(httpx.BaseTransport):
 
         errors: list[httpx.TransportError] = []
         for ip in check.resolved_ips:
-            authority = _format_host(ip)
-            if port not in (None, default_port):
-                authority = f"{authority}:{port}"
-            target = httpx.URL(f"{request.url.scheme}://{authority}{request.url.raw_path.decode()}")
+            # ``copy_with`` keeps the exact percent-encoded path and query and
+            # re-brackets IPv6 literals, so no string re-assembly can alter it.
+            target = request.url.copy_with(host=ip)
             headers = request.headers.copy()
             headers["Host"] = host_header
             pinned = httpx.Request(

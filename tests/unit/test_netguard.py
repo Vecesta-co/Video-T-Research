@@ -158,6 +158,42 @@ def test_pinned_transport_connects_to_the_checked_address(
     assert seen["port"] == 8443
 
 
+def test_pinned_transport_preserves_the_raw_path_and_query(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from video_t_research import netguard as netguard_module
+
+    seen: dict[str, object] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["raw_path"] = request.url.raw_path
+        seen["host"] = request.url.host
+        return httpx.Response(200, content=b"ok")
+
+    monkeypatch.setattr(
+        netguard_module,
+        "validate_fetch_url",
+        lambda url, hosts=(): UrlCheck(
+            url=url,
+            hostname="media.example",
+            resolved_ips=("93.184.216.34",),
+            allow_listed=False,
+        ),
+    )
+    client = build_http_client(
+        AppSettings(offline=False),
+        transport=httpx.MockTransport(handler),
+        pin_hosts=True,
+    )
+
+    # %2F must stay encoded: decoding it would turn one path segment into two.
+    encoded = "/a%2Fb/%E2%9C%93?q=1%2F2&x=a%20b"
+    client.get(f"https://media.example:8443{encoded}")
+
+    assert seen["host"] == "93.184.216.34"
+    assert seen["raw_path"] == encoded.encode("ascii")
+
+
 def test_pinned_transport_falls_back_to_the_next_checked_address(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
