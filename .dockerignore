@@ -15,6 +15,15 @@ __pycache__
 .env.*
 data
 runs
+data-*
+dist
+eval
+samples
+status-exports
+.hypothesis
+.coverage
+.e2e-data
+*.egg-info
 web/node_modules
 web/dist
 docs

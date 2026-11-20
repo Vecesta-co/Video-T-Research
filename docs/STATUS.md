@@ -10,7 +10,7 @@
 >   each row. The after-state section records what changed and what is still
 >   blocked.
 
-## After-state (2026-11-16)
+## After-state (2026-11-19)
 
 The P0 and P1 gaps in section 4 were worked one commit at a time, each with a
 regression test. This table is the short version; the evidence follows.
@@ -21,7 +21,7 @@ regression test. This table is the short version; the evidence follows.
 | No quality measurement | Fixed. `eval/` generates a two-minute talk, scores a real pipeline run, and CI gates citation validity. | `eval/run.py`, `eval/results/synthetic.json`, [QUALITY.md](QUALITY.md) |
 | yt-dlp/YouTube requirements | Fixed. Detection, runtime selection, `yt-dlp-ejs` check, opt-in cookies, redaction, and plain-language failure mapping. | `src/video_t_research/utils/ytdlp.py`, `tests/unit/test_ytdlp_helpers.py` |
 | `doctor` not actionable | Fixed. Every warning has a one-line platform fix; the summary is honest about missing models. | `vtr doctor --json`, [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
-| Release readiness not evidenced | Partly fixed. `docs/RELEASE_READINESS.md` exists with pass/fail evidence; Docker and CI remain blocked. | [RELEASE_READINESS.md](RELEASE_READINESS.md) |
+| Release readiness not evidenced | Partly fixed. `docs/RELEASE_READINESS.md` exists with pass/fail evidence. Docker now builds, serves, and completes a job; CI remains blocked. | [RELEASE_READINESS.md](RELEASE_READINESS.md) |
 | Accessibility/network tests missing | Fixed. axe WCAG 2.2 AA on 5 screens × 3 viewports × 2 themes, plus a zero-external-request assertion. | `web/e2e/quality.spec.ts`, [UX.md](UX.md) |
 | Testing evidence thin | Fixed. Five random-order runs, Hypothesis properties, failure injection, mutation config, soak, 10 GB sparse upload. | [TESTING.md](TESTING.md) |
 | Adversarial audit missing | Fixed. pip-audit, Trivy, Bandit, Semgrep, gitleaks, SBOM, npm licences, file/line findings. | [AUDIT.md](AUDIT.md), `docs/audit/` |
@@ -32,7 +32,7 @@ regression test. This table is the short version; the evidence follows.
 
 ```text
 $ .venv\Scripts\python.exe -m pytest -q
-342 passed, 1 skipped, 1 warning in 15.56s
+345 passed, 1 skipped, 1 warning in 14.02s
 
 $ .venv\Scripts\python.exe -m ruff check src tests scripts eval
 All checks passed!
@@ -69,6 +69,8 @@ export, synthesis, and QA is **84%**.
   committed.
 - **Failures stay explainable.** `doctor`, URL ingest, provider failures, and job
   errors map to plain language with a fix.
+- **The container works without root or models.** Compose reports healthy, serves
+  the SPA, and a fake-provider job exports 13 files as UID 10001.
 
 ### What the after-state still does not prove
 
@@ -77,8 +79,6 @@ These are the same honest limits as before, narrowed but not gone:
 - No real Ollama, Gemini, OpenAI, NVIDIA, or DeepSeek call was made.
 - No real YouTube video was downloaded end to end after the yt-dlp changes;
   extraction behaviour was unit-tested with mocked subprocess output.
-- No Docker image was built or run: WSL 2 is not installed, so Docker Desktop
-  cannot start.
 - CI has never executed on GitHub, so the Ubuntu/macOS/Windows matrix is
   unverified.
 - Mutation testing is configured but has not run locally; native Windows is
@@ -112,7 +112,7 @@ and treated as **NOT READY** in [RELEASE_READINESS.md](RELEASE_READINESS.md).
 | `yt-dlp-ejs` | not installed |
 | Ollama | not installed |
 | Cloud keys | none set (`GEMINI`, `OPENAI`, `NVIDIA`, `DEEPSEEK` all absent) |
-| Docker | CLI present; Docker Desktop installed but WSL 2 missing, so the daemon cannot start |
+| Docker | Docker Desktop 4.98.0, daemon running; image `video-t-research:dev` built |
 
 ## 1. Feature reality
 
@@ -248,7 +248,6 @@ TOTAL   6979 statements   1175 missing   2062 branches   384 partial   80%
 - No real Ollama, Gemini, OpenAI, or NVIDIA call was made.
 - No public video was fully downloaded and processed; only metadata extraction
   was attempted.
-- No Docker build/run was performed.
 - CI has not run on GitHub.
 - The 2-hour soak has only been exercised for 60 seconds previously; the full
   run is opt-in.

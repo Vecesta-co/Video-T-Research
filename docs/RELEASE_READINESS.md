@@ -4,10 +4,10 @@
 drop.**
 
 The code, tests, docs, audit, and distribution build pass on the maintainer's
-machine. Four release requirements cannot be demonstrated here: real-model
-quality, a live YouTube download, a Docker run, and the three-OS CI matrix.
-Nothing has been pushed or published. Every row below is either a command that
-was run or an explicit **not run**.
+machine. Three release requirements cannot be demonstrated here: real-model
+quality, a live YouTube download, and the three-OS CI matrix. Nothing has been
+pushed or published. Every row below is either a command that was run or an
+explicit **not run**.
 
 | Item | Value |
 | --- | --- |
@@ -23,7 +23,7 @@ was run or an explicit **not run**.
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| Python test suite | **342 passed, 1 skipped** in 15.6 s | `.venv\Scripts\python.exe -m pytest -q` |
+| Python test suite | **345 passed, 1 skipped** in 14.0 s | `.venv\Scripts\python.exe -m pytest -q` |
 | Skip reason | optional `fpdf2` extra not installed | `tests/unit/test_export.py:284` |
 | Random order | 5/5 green with seeds 111–555 | [TESTING.md](TESTING.md) |
 | Ruff | clean | `ruff check src tests scripts eval` |
@@ -53,6 +53,9 @@ was run or an explicit **not run**.
 | Clean wheel install | pass | `uv venv` + `uv pip install` in `%TEMP%\opencode\vtr-release-venv` |
 | Installed `video-t-research serve` | HTTP 200, `/api/health` = `ok` 0.1.0, UI served | curl-equivalent from PowerShell |
 | Installed full job | exit 0, 13 export files | `video-t-research run samples\sample.mp4 --out …` |
+| Docker image | built `linux/amd64`, content 561 MB, UID 10001 | `docker build -t video-t-research:dev .` |
+| Docker compose | `/api/health` 200, healthcheck `healthy`, UI 200 | `docker compose up -d` |
+| Docker job | exit 0, 13 export files in 3.8 s | `docker run … video-t-research:dev run …` |
 
 ### Clean-install transcript
 
@@ -94,12 +97,11 @@ guards it.
 
 | Blocker | What was tried | Result |
 | --- | --- | --- |
-| Docker build/run | `docker version`, `docker info`, `Start-Service com.docker.service` | Client 29.9.2 works and Docker Desktop 4.98.0 is installed. WSL 2 is not installed, so Docker Desktop reports "Docker Desktop is unable to start"; the service start is also denied. `docker compose config` passes. |
 | Real Ollama benchmark | `vtr doctor`, model pull list | Ollama is not installed; no local models. |
 | Cloud benchmark | Environment check | `GEMINI`, `OPENAI`, `NVIDIA`, `DEEPSEEK` are absent. |
 | Live YouTube download | yt-dlp metadata attempt earlier | yt-dlp warns that a JavaScript runtime is required; `yt-dlp-ejs` is absent. Detection and fixes are implemented. |
 | Three-OS CI | Workflow committed | No remote, so no CI run exists. |
-| Mutation testing | `mutmut` local run | Native Windows is unsupported and WSL is not installed. The Ubuntu CI job is written but has not run. |
+| Mutation testing | `mutmut` local run | Native Windows is unsupported. WSL has only the Docker-managed distro, not a general Linux environment; the Ubuntu CI job is written but has not run. |
 | Real evaluation videos | `eval/videos/` | Empty. Only the generated synthetic talk is scored. |
 
 These are recorded as **not run**, not as passes. [BENCHMARKS.md](BENCHMARKS.md)
@@ -171,10 +173,11 @@ preview is a web-UI upload, not a `gh` command.
 - [x] Audit evidence committed; critical/high fixed with tests
 - [x] Docs complete, including limitations and FAQ
 - [x] Docker compose file validates
+- [x] Docker image builds and serves health/UI
+- [x] Docker image completes a full job and exports
 - [x] Tag and exact GitHub commands prepared
 - [ ] Real Ollama benchmark recorded
 - [ ] Live public URL / YouTube download recorded
-- [ ] Docker image built and a full job run in it
 - [ ] Three-OS CI green
 - [ ] Real evaluation videos scored
 - [ ] Two-hour real-model soak
@@ -184,9 +187,9 @@ preview is a web-UI upload, not a `gh` command.
 ## Recommendation
 
 Treat this as a **local code drop**. Before a public post: run the real-model
-smoke on a machine with Ollama, complete one live URL download, build and run the
-Docker image, get CI green, and add the three real evaluation videos. Then move
-the verdict to READY and tag.
+smoke on a machine with Ollama, complete one live URL download, get CI green, and
+add the three real evaluation videos. The Docker image now builds, serves, and
+completes a fake-provider job locally. Then move the verdict to READY and tag.
 
 ---
 

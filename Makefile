@@ -22,7 +22,7 @@ dev:
 	uv run Video-T-Research --help
 
 test:
-	uv run pytest --cov=video_t_research.pipeline --cov=video_t_research.providers --cov=video_t_research.store --cov-report=term-missing --cov-fail-under=80
+	uv run pytest --cov=video_t_research.pipeline --cov=video_t_research.providers --cov=video_t_research.store --cov=video_t_research.export --cov=video_t_research.synthesis --cov=video_t_research.qa --cov-report=term-missing --cov-fail-under=80
 
 lint:
 	uv run ruff check .

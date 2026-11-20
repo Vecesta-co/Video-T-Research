@@ -141,7 +141,9 @@ Then in the web UI:
 3. **Settings → Branches**: protect `main`; require all CI jobs, one review,
    and no force pushes.
 4. **Settings → Code security**: enable Dependabot alerts and security updates,
-   secret scanning, push protection, and CodeQL (the workflow is committed).
+   secret scanning, push protection, and CodeQL default setup. The update
+   configuration is committed in `.github/dependabot.yml`; CodeQL needs no
+   extra workflow.
 5. **Settings → Actions → General**: allow GitHub Actions; give the release
    workflow read/write token permission only if publishing a release from CI.
 6. **Settings → Pages**: off. This is a Python app, not a static site.

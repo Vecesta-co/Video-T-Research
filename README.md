@@ -63,10 +63,17 @@ Install ffmpeg first if `vtr doctor` cannot find it:
 Open the local workspace:
 
 ```bash
+# Source checkout: build the bundled UI once (Node 22)
+npm --prefix web ci
+npm --prefix web run build
 uv run vtr serve
 # or, after a wheel install: video-t-research serve
 # http://127.0.0.1:8765
 ```
+
+A wheel or the container already contains the built UI. A source checkout without
+`web/dist` still serves the API, but `/` returns a short JSON notice instead of
+the workspace until you run the two `npm` commands above.
 
 For a real local run, install the speech extra and pull the profile models:
 
@@ -522,9 +529,18 @@ docker compose up --build
 # http://127.0.0.1:8765
 ```
 
+Run a one-off job in the same image (no models needed):
+
+```bash
+docker run --rm -e VTR_FAKE_PROVIDERS=1 -e VTR_OFFLINE=1 \
+  -v "$PWD/samples:/samples:ro" -v "$PWD/exports:/out" \
+  video-t-research:dev run /samples/sample.mp4 --profile lite --out /out
+```
+
 The image installs ffmpeg and the `stt` extra, builds the SPA, runs as a non-root
 user, and exposes a container healthcheck. Compose publishes the port on loopback
-only and keeps models and runtime data on mounted volumes. For host Ollama, keep
+only, keeps runtime data on mounted volumes, and leaves model weights outside the
+image. For host Ollama, keep
 `OLLAMA_HOST=http://host.docker.internal:11434` and set `VTR_OFFLINE=false`
 inside the container. On Linux, make `./data` and `./runs` writable by UID 10001.
 For GPU, install the NVIDIA Container Toolkit and grant the service a GPU; the

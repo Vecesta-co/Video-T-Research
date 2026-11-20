@@ -47,6 +47,15 @@ def test_every_action_is_pinned_to_a_full_commit_sha(path: Path) -> None:
         )
 
 
+def test_dependabot_covers_every_dependency_surface() -> None:
+    path = Path(__file__).resolve().parents[2] / ".github" / "dependabot.yml"
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+
+    assert config["version"] == 2
+    ecosystems = {update["package-ecosystem"] for update in config["updates"]}
+    assert {"uv", "npm", "github-actions", "docker"} <= ecosystems
+
+
 def test_release_tests_before_it_builds() -> None:
     workflow = yaml.safe_load((WORKFLOW_DIR / "release.yml").read_text(encoding="utf-8"))
     jobs = workflow["jobs"]

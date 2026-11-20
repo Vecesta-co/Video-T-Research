@@ -27,7 +27,7 @@ uv run pytest -q
 Latest result:
 
 ```text
-342 passed, 1 skipped, 1 warning in 15.56s
+345 passed, 1 skipped, 1 warning in 14.02s
 ```
 
 The skip is the optional PDF export test; `fpdf2` is not installed in the
@@ -50,11 +50,11 @@ consecutive runs on 2026-11-19 with explicit seeds:
 
 | Run | Seed | Result |
 | ---: | ---: | --- |
-| 1 | 111 | 342 passed, 1 skipped |
-| 2 | 222 | 342 passed, 1 skipped |
-| 3 | 333 | 342 passed, 1 skipped |
-| 4 | 444 | 342 passed, 1 skipped |
-| 5 | 555 | 342 passed, 1 skipped |
+| 1 | 111 | 345 passed, 1 skipped |
+| 2 | 222 | 345 passed, 1 skipped |
+| 3 | 333 | 345 passed, 1 skipped |
+| 4 | 444 | 345 passed, 1 skipped |
+| 5 | 555 | 345 passed, 1 skipped |
 
 Five earlier unseeded runs were also green. Earlier work with seeds
 `3972882343` and `2956595819` failed six URL tests; the cause was order-dependent
@@ -172,9 +172,10 @@ uv run mutmut results
 ```
 
 **Local status: blocked.** mutmut 3.8.1 refuses to run on native Windows and
-prints "please use the WSL"; WSL is not installed on this machine. The CI
-workflow runs the same command on Ubuntu and uploads `mutants/`. No mutation
-score is claimed until that job has run.
+prints "please use the WSL"; the WSL installed here contains only Docker's
+managed distro, not a general Linux environment. The CI workload runs the same
+command on Ubuntu and uploads `mutants/`. No mutation score is claimed until that
+job has run.
 
 ## CI matrix
 

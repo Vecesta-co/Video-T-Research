@@ -20,3 +20,27 @@ def test_console_scripts_include_lowercase_package_name() -> None:
     scripts = data["project"]["scripts"]
     assert scripts["video-t-research"] == "video_t_research.cli.main:main"
     assert scripts["vtr"] == "video_t_research.cli.main:main"
+
+
+def test_dockerfile_serves_the_bundled_ui_as_a_non_root_user() -> None:
+    root = Path(__file__).resolve().parents[2]
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+
+    assert "COPY --from=web /web/dist ./src/video_t_research/webdist" in dockerfile
+    assert "USER app" in dockerfile
+    assert 'ENTRYPOINT ["vtr"]' in dockerfile
+    assert 'CMD ["serve", "--no-open"]' in dockerfile
+    # Exec form avoids a shell wrapper in the health probe.
+    assert 'CMD ["python", "-c", "import urllib.request;' in dockerfile
+
+
+def test_docker_context_excludes_local_state() -> None:
+    root = Path(__file__).resolve().parents[2]
+    entries = {
+        line.strip()
+        for line in (root / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith(("#", "!"))
+    }
+
+    for expected in (".venv", "data", "runs", "dist", "samples", "web/node_modules", "web/dist"):
+        assert expected in entries

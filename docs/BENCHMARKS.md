@@ -19,7 +19,7 @@ it must point here.
 | Node | installed; Deno, Bun, QuickJS absent |
 | Ollama | not installed; no local models |
 | Cloud keys | none (`GEMINI`, `OPENAI`, `NVIDIA`, `DEEPSEEK` absent) |
-| Docker | CLI present, daemon not running |
+| Docker | Docker Desktop 4.98.0 with WSL 2; client/server 29.9.2 |
 
 `vtr doctor` recommends the `lite` profile on this machine: 8 GB of usable
 memory, CPU only.
@@ -103,11 +103,33 @@ Full method and matrix: [UX.md](UX.md).
 
 | Metric | Result |
 | --- | ---: |
-| Python suite | 342 passed, 1 skipped in 15.6 s |
+| Python suite | 345 passed, 1 skipped in 14.0 s |
 | Skip reason | optional `fpdf2` extra not installed |
 | 60-second soak | 3,033 iterations, 0.01 MB retained growth (limit 24 MB), pass |
 | Playwright suite | 14 passed in 2.5 min |
 | Web build | ~5 s; main chunk 1.42 MB, 448 KB gzip |
+
+### 5. Docker image
+
+```powershell
+docker build -t video-t-research:dev .
+docker compose up -d
+docker run --rm -e VTR_FAKE_PROVIDERS=1 -e VTR_OFFLINE=1 `
+  -v "${PWD}/samples:/samples:ro" -v "$env:TEMP/vtr-out:/out" `
+  video-t-research:dev run /samples/sample.mp4 --profile lite --out /out
+```
+
+| Metric | Result |
+| --- | ---: |
+| Cold build (base pulls, Debian ffmpeg, 249 npm packages, `stt` extra) | about 10 min |
+| Warm rebuild with only metadata changed | 3.9 s |
+| Image content / on-disk with build cache | 561 MB / 2.31 GB |
+| Container user | UID 10001 (`app`) |
+| Compose healthcheck | `healthy`; `/api/health` 200 |
+| In-container fake-provider job | 3.8 s, 13 export files |
+
+The image is `linux/amd64`. It is CPU-first; GPU access still requires the
+NVIDIA Container Toolkit and a service configured with a GPU.
 
 The skipped PDF test runs in CI where the `pdf` extra is installed. The main
 JavaScript chunk is above Vite's 500 KB warning; code splitting is tracked in

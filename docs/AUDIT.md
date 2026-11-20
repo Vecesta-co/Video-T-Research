@@ -150,7 +150,8 @@ Browser cookies are opt-in and off by default (`settings.py`,
   never used against a provider, and recorded as a false positive in
   `.gitleaksignore`. A second scan reports no leaks.
 - **Docker:** Trivy reports no Dockerfile misconfigurations. The image runs as a
-  non-root user and the compose file publishes the API on loopback only.
+  non-root user (verified locally: UID 10001) and the compose file publishes the
+  API on loopback only.
 - **Actions:** every `uses:` in `.github/workflows/ci.yml` and
   `.github/workflows/release.yml` is pinned to a full 40-character commit SHA with
   a `# vX.Y.Z` comment; `pypa/gh-action-pypi-publish` is pinned to a branch SHA.

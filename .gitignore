@@ -128,5 +128,6 @@ status-exports/
 eval/videos/*
 !eval/videos/.gitkeep
 eval/.runs*/
+eval/results/ci.*
 
 eval/.inspect/
