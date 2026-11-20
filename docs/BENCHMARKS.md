@@ -108,6 +108,7 @@ Full method and matrix: [UX.md](UX.md).
 | 60-second soak | 3,033 iterations, 0.01 MB retained growth (limit 24 MB), pass |
 | Playwright suite | 14 passed in 2.5 min |
 | Web build | ~5 s; main chunk 1.42 MB, 448 KB gzip |
+| Fresh clone, README path only (`uv sync`, `npm ci`, `npm run build`, fake-provider run) | 7.2 s, 13 export files |
 
 ### 5. Docker image
 
