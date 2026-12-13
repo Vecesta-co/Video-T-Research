@@ -387,7 +387,10 @@ def run_doctor(settings: AppSettings, *, profile: Profile | None = None) -> Doct
         if not (reachable and _model_present(models[label], installed))
     ]
     pull_commands = [f"ollama pull {model}" for model in pull_models]
-    if not ollama_path:
+    if not ollama_path and not reachable:
+        # A reachable daemon proves Ollama is installed even when the binary is
+        # not on PATH (the Windows installer does not always add it), so never
+        # tell a working setup to install it again.
         pull_commands.insert(0, _install_command("ollama"))
 
     report = DoctorReport(

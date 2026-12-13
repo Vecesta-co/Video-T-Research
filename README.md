@@ -95,7 +95,7 @@ currently needs and prints a one-line fix for each:
 
 1. an up-to-date `yt-dlp`;
 2. a JavaScript runtime (Deno is recommended; Node, Bun, and QuickJS work);
-3. the optional `yt-dlp-ejs` component;
+3. the `yt-dlp-ejs` component, installed with the package;
 4. optionally, browser cookies for a site that requires your signed-in session.
 
 Browser cookies are **off by default**. Enable them only when a site refuses
@@ -164,9 +164,10 @@ record.
 - **Ingest:** local uploads, streaming/resumable upload API, public `http(s)`
   URLs through yt-dlp, and folder runs that continue past a failed video.
   URL ingest needs an up-to-date yt-dlp, a JavaScript runtime (Deno recommended;
-  Node, Bun, and QuickJS supported), and optionally `yt-dlp-ejs`; `doctor`
-  checks all three and prints one-line fixes. Browser cookies are opt-in and off
-  by default. ffprobe metadata, 16 kHz mono audio, silence-aware chunks, scene
+  Node, Bun, and QuickJS supported), and `yt-dlp-ejs` (installed with the
+  package); `doctor` checks all three and prints one-line fixes. Browser cookies
+  are opt-in and off by default. ffprobe metadata, 16 kHz mono audio,
+  silence-aware chunks, scene
   detection, dHash frame deduplication, and profile-aware frame budgets.
 - **Evidence:** faster-whisper word timestamps with overlap merging and a
   hallucination guard; 20–60 second Moments that never split sentences; up to
@@ -387,7 +388,8 @@ These are real limits of v0.1.0, not roadmap wishes:
   Ollama and cloud slots, but this release was verified with deterministic fake
   providers. Model accuracy depends on the model you choose.
 - **YouTube extraction is fragile by nature.** It depends on yt-dlp, a
-  JavaScript runtime, and sometimes `yt-dlp-ejs`. `vtr doctor` checks all three.
+  JavaScript runtime, and `yt-dlp-ejs` (installed with the package). `vtr doctor`
+  checks all three.
   Sites that require a login, DRM, or region access are not supported; download
   the file yourself and upload it.
 - **The CLI and API are single-user.** The server binds to loopback and has no
@@ -401,8 +403,10 @@ These are real limits of v0.1.0, not roadmap wishes:
   roadmap.
 - **Only Chromium is in the browser gate.** Firefox and WebKit are not tested in
   CI.
-- **No real Docker or CI run is claimed.** Both are blocked on this machine and
-  are marked **not run** in the release record.
+- **Docker is verified for `linux/amd64`; arm64 is emulated.** The release image
+  completes a fake-provider job and a PDF export. The `arm64` image builds and
+  imports its wheels under QEMU, but native arm64 inference has not been measured.
+  No CI run exists because the repository has no remote.
 
 ## FAQ
 

@@ -135,6 +135,49 @@ def test_describe_moment_multi_image_success(tmp_path: Path) -> None:
     assert provider.calls == [2]
 
 
+def _frames(tmp_path: Path, count: int) -> list[Path]:
+    paths: list[Path] = []
+    for index in range(count):
+        frame = tmp_path / "frames" / f"batch_{index}.jpg"
+        frame.parent.mkdir(parents=True, exist_ok=True)
+        frame.write_bytes(b"\xff\xd8frame\xff\xd9")
+        paths.append(frame)
+    return paths
+
+
+def test_describe_moment_respects_batch_images(tmp_path: Path) -> None:
+    provider = StubVision()
+    describe_moment(
+        provider,
+        _moment(tmp_path),
+        _frames(tmp_path, 3),
+        "Describe",
+        SCHEMA,
+        batch_images=1,
+    )
+    assert provider.calls == [1, 1, 1]
+
+
+def test_describe_moment_merges_partial_batches(tmp_path: Path) -> None:
+    provider = StubVision(
+        [
+            {"description": "first batch"},
+            ProviderError("bad frame"),
+            ProviderError("bad frame"),
+        ]
+    )
+    vision = describe_moment(
+        provider,
+        _moment(tmp_path),
+        _frames(tmp_path, 3),
+        "Describe",
+        SCHEMA,
+        batch_images=2,
+    )
+    assert "first batch" in vision.description
+    assert provider.calls == [2, 1, 1]
+
+
 def test_describe_moment_falls_back_to_one_by_one(tmp_path: Path) -> None:
     moment = _moment(tmp_path)
     second = tmp_path / "frames" / "second.jpg"

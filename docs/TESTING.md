@@ -24,14 +24,23 @@ otherwise.
 uv run pytest -q
 ```
 
-Latest result:
+Latest current-working-tree result (Phase 4L, existing PDF-enabled environment,
+direct project interpreter):
 
 ```text
-345 passed, 1 skipped, 1 warning in 14.02s
+350 passed, 0 failed, 0 skipped in 29.36s
+
+This result was produced on 2026-12-12 by
+`.venv\Scripts\python.exe -m pytest -q`. Earlier 346/349 counts are
+historical and do not describe this current working tree. Browser acceptance
+remains unverified: the Phase 4C–4K attempts did not complete successfully,
+and Phase 4L did not run browser tests. Workspace navigation and deferred
+MindMap behavior have implementation and Playwright assertions, but no
+successful current-tree browser run.
 ```
 
-The skip is the optional PDF export test; `fpdf2` is not installed in the
-default environment. Install it with `uv sync --extra pdf` to run it.
+A bare `uv sync --all-groups` skips the optional PDF test (`345 passed, 1 skipped`);
+CI installs the `pdf` extra so the test always runs there.
 
 Lint, format, and types:
 
@@ -41,7 +50,12 @@ uv run ruff format --check .
 uv run mypy src
 ```
 
-All three pass.
+Phase 4L mypy passed for 53 source files using
+`.venv\Scripts\python.exe -m mypy src/video_t_research`; the `mypy.exe`
+launcher failed to canonicalize its script path. Phase 4L whole-repository
+Ruff checks were obstructed by the temporary `artifacts/phase4i/tcp_owner.py`
+diagnostic file; they are not a fresh clean Ruff result. CI and release
+workflows have not been verified end-to-end on GitHub.
 
 ## Random-order runs
 
@@ -168,14 +182,26 @@ Hypothesis tests selected.
 
 ```bash
 uv run mutmut run --max-children 2
-uv run mutmut results
+uv run mutmut results --all true
 ```
 
-**Local status: blocked.** mutmut 3.8.1 refuses to run on native Windows and
-prints "please use the WSL"; the WSL installed here contains only Docker's
-managed distro, not a general Linux environment. The CI workload runs the same
-command on Ubuntu and uploads `mutants/`. No mutation score is claimed until that
-job has run.
+**Local status: run in Docker.** mutmut 3.8.1 still refuses to run on native
+Windows, so the run used `python:3.11-slim` under Docker with the full package
+copied (mutating only `moments.py` and `synthesis.py`).
+
+| Status | Mutants |
+| --- | ---: |
+| Killed | 352 |
+| Survived | 186 |
+| No covering test in the selected suite | 1,575 |
+| Total generated | 2,113 |
+
+Of the 538 mutants the selected tests actually exercise, 65.4% were killed
+(0.99 mutations/second). The 1,575 "no tests" mutants are concentrated in
+`synthesis.py` helpers such as `_assemble`, `_chapter_content`, and
+`_extractive_chapter`; the selected Moment, validator, and Hypothesis tests do
+not reach them. Expanding the selection is tracked in [ROADMAP.md](ROADMAP.md).
+The CI job still has not run on GitHub.
 
 ## CI matrix
 

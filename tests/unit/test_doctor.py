@@ -95,6 +95,20 @@ def test_doctor_reports_missing_models_with_pull_commands(
     assert payload["offline"] is True
 
 
+def test_doctor_does_not_suggest_install_when_daemon_is_reachable(
+    app_settings: AppSettings, monkeypatch: pytest.MonkeyPatch, offline_doctor: None
+) -> None:
+    # The Windows installer can leave ollama.exe off PATH; a reachable daemon
+    # still proves it is installed, so no install command belongs here.
+    monkeypatch.setattr(doctor, "_ollama_reachable", lambda _settings, _url: (True, []))
+    monkeypatch.setattr(doctor, "_find_ollama", lambda: None)
+
+    report = doctor.run_doctor(app_settings, profile=Profile.LITE)
+
+    assert not any("install Ollama" in command for command in report.pull_commands)
+    assert report.format_text().count("install the recommended local models") == 1
+
+
 def test_pull_profile_models_runs_ollama_pull(
     app_settings: AppSettings, monkeypatch: pytest.MonkeyPatch
 ) -> None:

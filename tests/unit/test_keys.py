@@ -8,6 +8,8 @@ from __future__ import annotations
 import logging
 import os
 import stat
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -29,6 +31,37 @@ from video_t_research.utils import paths as paths_module
 from video_t_research.utils.paths import restrict_file_permissions
 
 TEST_SECRET = "sk-test-1234567890abcdef"  # noqa: S105 - fake credential for tests
+
+
+def test_null_keyring_environment_override_avoids_os_credential_store() -> None:
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "SYSTEMROOT": os.environ.get("SYSTEMROOT", ""),
+        "WINDIR": os.environ.get("WINDIR", ""),
+        "PYTHON_KEYRING_BACKEND": "keyring.backends.null.Keyring",
+    }
+    code = """
+import keyring
+
+backend = keyring.get_keyring()
+assert type(backend).__module__ == "keyring.backends.null"
+assert type(backend).__name__ == "Keyring"
+backend.set_password("test-service", "test-user", "dummy-only-test-value")
+assert backend.get_password("test-service", "test-user") is None
+backend.delete_password("test-service", "test-user")
+print(type(backend).__module__ + "." + type(backend).__name__)
+"""
+
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+
+    assert result.stdout.strip() == "keyring.backends.null.Keyring"
+    assert result.stderr == ""
 
 
 class BrokenKeyring:

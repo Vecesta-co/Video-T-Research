@@ -3,15 +3,20 @@
 
 /** Root application: boot the local context and render the hash-routed screen. */
 
+import { lazy, Suspense } from "react";
+
 import { AppProvider } from "./app-context";
 import { AppShell } from "./components/AppShell";
-import { Button, Card } from "./components/ui";
+import { Button, Card, Spinner } from "./components/ui";
 import { navigate, useRoute } from "./lib/router";
 import { HomeScreen } from "./screens/Home";
 import { LibraryScreen } from "./screens/Library";
 import { ProcessingScreen } from "./screens/Processing";
 import { SettingsScreen } from "./screens/Settings";
-import { WorkspaceScreen } from "./screens/Workspace";
+
+const WorkspaceScreen = lazy(() =>
+  import("./screens/Workspace").then(({ WorkspaceScreen }) => ({ default: WorkspaceScreen })),
+);
 
 function NotFound({ path }: { path: string }) {
   return (
@@ -58,7 +63,19 @@ export default function App() {
   return (
     <AppProvider>
       <AppShell>
-        <RoutedScreen />
+        <Suspense
+          fallback={
+            <div
+              className="flex items-center justify-center gap-3 py-16 text-sm text-muted"
+              aria-busy="true"
+            >
+              <Spinner />
+              <span>Loading research workspace…</span>
+            </div>
+          }
+        >
+          <RoutedScreen />
+        </Suspense>
       </AppShell>
     </AppProvider>
   );

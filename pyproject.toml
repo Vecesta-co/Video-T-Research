@@ -36,6 +36,7 @@ dependencies = [
   "PyYAML>=6.0.2",
   "uvicorn[standard]>=0.32",
   "yt-dlp>=2024.12.13",
+  "yt-dlp-ejs>=0.9",
 ]
 
 [project.optional-dependencies]
@@ -166,6 +167,9 @@ ignore_missing_imports = true
 
 [tool.mutmut]
 source_paths = [
+  "src/video_t_research",
+]
+only_mutate = [
   "src/video_t_research/pipeline/moments.py",
   "src/video_t_research/synthesis.py",
 ]
@@ -179,6 +183,7 @@ pytest_add_cli_args_test_selection = [
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra --strict-markers --strict-config --timeout=120"
+pythonpath = ["."]
 testpaths = ["tests"]
 markers = [
   "integration: tests that exercise multiple modules together",

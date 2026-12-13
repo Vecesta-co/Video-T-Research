@@ -10,7 +10,20 @@
 >   each row. The after-state section records what changed and what is still
 >   blocked.
 
-## After-state (2026-11-19)
+## After-state (2026-12-08)
+
+### Current local v0.1.0 acceptance (2026-12-12)
+
+Phase 4L freshly verified 350 Python tests passed (0 failed/skipped), key tests
+10/10, mypy 53 source files, and the TypeScript/Vite production build. Browser
+acceptance remains unverified: Phase 4C–4K produced no successful current-tree
+browser run and Phase 4L did not attempt one. Workspace/MindMap behavior has
+implementation and test coverage, not runtime browser confirmation. The
+MindMap chunk still triggers Vite's large-chunk warning. Current dependencies
+have no fresh comprehensive security audit; GitHub CI/release were not verified
+end-to-end. Ruff whole-repository checks were obstructed by a diagnostic file
+under `artifacts/phase4i/`; do not treat them as a clean current result. Mypy
+passed via `python -m mypy`; its executable launcher failed.
 
 The P0 and P1 gaps in section 4 were worked one commit at a time, each with a
 regression test. This table is the short version; the evidence follows.
@@ -32,13 +45,13 @@ regression test. This table is the short version; the evidence follows.
 
 ```text
 $ .venv\Scripts\python.exe -m pytest -q
-345 passed, 1 skipped, 1 warning in 14.02s
+349 passed in 27.07s
 
-$ .venv\Scripts\python.exe -m ruff check src tests scripts eval
+$ .venv\Scripts\python.exe -m ruff check .
 All checks passed!
 
-$ .venv\Scripts\python.exe -m ruff format --check src tests scripts eval
-103 files already formatted
+$ .venv\Scripts\python.exe -m ruff format --check .
+129 files already formatted
 
 $ .venv\Scripts\python.exe -m mypy src
 Success: no issues found in 53 source files
@@ -50,9 +63,7 @@ $ cd web; npx playwright test
 14 passed (~2.5 min)
 ```
 
-The one skip is the optional PDF export test; `fpdf2` is not installed in the
-default environment. Targeted coverage across pipeline, providers, store,
-export, synthesis, and QA is **84%**.
+The suite runs with the PDF extra installed, so no test is skipped.
 
 ### What the after-state proves
 

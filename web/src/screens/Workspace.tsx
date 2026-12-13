@@ -3,7 +3,7 @@
 
 /** Workspace screen: video, report, evidence, grounded chat, and mind map. */
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useApp } from "../app-context";
 import {
@@ -29,7 +29,6 @@ import type {
 import { AskPanel } from "../components/AskPanel";
 import { EvidencePanel } from "../components/EvidencePanel";
 import { Icon, type IconName } from "../components/Icons";
-import { MindMap } from "../components/MindMap";
 import { ReportView } from "../components/ReportView";
 import {
   Badge,
@@ -43,6 +42,35 @@ import {
 } from "../components/ui";
 
 type Tab = "report" | "evidence" | "ask" | "map";
+
+function MindMapLoading() {
+  return (
+    <div
+      className="flex items-center justify-center gap-3 py-16 text-sm text-muted"
+      aria-busy="true"
+    >
+      <Spinner />
+      <span>Loading mind map…</span>
+    </div>
+  );
+}
+
+function MindMapLoadError() {
+  return (
+    <div
+      className="rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-danger"
+      role="alert"
+    >
+      The mind map could not be loaded. Refresh the page to try again.
+    </div>
+  );
+}
+
+const LazyMindMap = lazy(() =>
+  import("../components/MindMap")
+    .then(({ MindMap }) => ({ default: MindMap }))
+    .catch(() => ({ default: MindMapLoadError })),
+);
 
 const TABS: Array<{ id: Tab; label: string; icon: IconName }> = [
   { id: "report", label: "Report", icon: "book" },
@@ -264,8 +292,15 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("report");
+  const [hasVisitedMap, setHasVisitedMap] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const selectTab = useCallback((nextTab: Tab) => {
+    if (nextTab === "map") {
+      setHasVisitedMap(true);
+    }
+    setTab(nextTab);
+  }, []);
 
   useEffect(() => {
     document.title = "Workspace — Video-T-Research";
@@ -354,12 +389,12 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
       const numeric = Number(event.key);
       if (numeric >= 1 && numeric <= TABS.length && !event.metaKey && !event.ctrlKey) {
         event.preventDefault();
-        setTab(TABS[numeric - 1].id);
+        selectTab(TABS[numeric - 1].id);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [selectTab]);
 
   const frameTimes = useMemo(() => {
     const map = new Map<string, number>();
@@ -584,7 +619,7 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                 <h2 className="text-sm font-semibold text-text">Entities</h2>
                 <button
                   type="button"
-                  onClick={() => setTab("map")}
+                  onClick={() => selectTab("map")}
                   className="rounded text-[11px] font-medium text-accent transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   Map view
@@ -665,7 +700,7 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                 aria-selected={active}
                 aria-controls={`panel-${entry.id}`}
                 tabIndex={active ? 0 : -1}
-                onClick={() => setTab(entry.id)}
+                onClick={() => selectTab(entry.id)}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
                     return;
@@ -673,7 +708,7 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                   event.preventDefault();
                   const offset = event.key === "ArrowRight" ? 1 : -1;
                   const next = (index + offset + TABS.length) % TABS.length;
-                  setTab(TABS[next].id);
+                  selectTab(TABS[next].id);
                   document.getElementById(`tab-${TABS[next].id}`)?.focus();
                 }}
                 className={cx(
@@ -738,7 +773,7 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
                     Open pipeline
                   </Button>
                   {script ? (
-                    <Button variant="secondary" onClick={() => setTab("evidence")}>
+                    <Button variant="secondary" onClick={() => selectTab("evidence")}>
                       Browse evidence
                     </Button>
                   ) : null}
@@ -783,7 +818,11 @@ export function WorkspaceScreen({ jobId }: { jobId: string }) {
         <div hidden={tab !== "map"}>
           <div className="space-y-5">
             {markdown ? (
-              <MindMap markdown={markdown} />
+              hasVisitedMap ? (
+                <Suspense fallback={<MindMapLoading />}>
+                  <LazyMindMap markdown={markdown} />
+                </Suspense>
+              ) : null
             ) : (
               <EmptyState
                 icon="map"

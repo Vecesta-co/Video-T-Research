@@ -587,6 +587,7 @@ def _stage_vision(
             job_dir,
             provider,
             progress=reporter,
+            batch_images=spec.vision_batch_images,
             on_update=_persist,
         )
     finally:

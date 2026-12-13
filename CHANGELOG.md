@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Final local v0.1.0 acceptance documentation reconciled to the Phase 4L
+  current-tree result (350 Python tests passed). Browser acceptance, current
+  dependency audit, and hosted CI/release execution remain explicitly unverified.
+
 ### Planned
 
 - Cloud speech providers and speaker diarization.
@@ -123,6 +127,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after rounding.
 - yt-dlp version lookup no longer imports yt-dlp modules, removing an
   order-dependent test failure.
+- PDF export no longer crashes on the second paragraph: fpdf2 leaves the cursor
+  at the right margin after `multi_cell`, so every paragraph now returns to the
+  left margin before drawing.
+- `doctor` no longer tells a working setup to install Ollama when its daemon is
+  reachable but the binary is missing from `PATH`.
+- The mutmut configuration copies the whole `src/video_t_research` package (so
+  tests can import it) and limits mutation to `moments.py` and `synthesis.py`
+  with `only_mutate`.
+- The container installs the `pdf` extra, so `vtr export --format pdf` works in
+  Docker without a rebuild.
 
 ### Notes
 

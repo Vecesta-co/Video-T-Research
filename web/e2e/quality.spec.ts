@@ -101,6 +101,24 @@ test.describe("privacy and accessibility", () => {
     }
   });
 
+  test("test server settings use the isolated keyring backend", async ({ request }) => {
+    const settingsResponse = await request.get("/api/settings");
+    expect(settingsResponse.ok()).toBeTruthy();
+    const settings = (await settingsResponse.json()) as {
+      providers: Array<{ requires_key: boolean; key_configured: boolean | null }>;
+    };
+    expect(settings.providers.filter((provider) => provider.requires_key).every((provider) =>
+      provider.key_configured === false,
+    )).toBe(true);
+
+    const keysResponse = await request.get("/api/settings/keys");
+    expect(keysResponse.ok()).toBeTruthy();
+    const keys = (await keysResponse.json()) as {
+      keys: Array<{ configured: boolean }>;
+    };
+    expect(keys.keys.every((key) => !key.configured)).toBe(true);
+  });
+
   test("no request leaves the local origin", async ({ page }) => {
     const foreign: string[] = [];
     page.on("request", (request) => {
@@ -471,10 +489,112 @@ test.describe("long-video performance", () => {
     );
   });
 
+  test("MindMap loads only after Map is selected and remains mounted", async ({ page }) => {
+    const mindMapRequests: string[] = [];
+    const runtimeErrors: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "script" && request.url().includes("MindMap-")) {
+        mindMapRequests.push(request.url());
+      }
+    });
+    page.on("pageerror", (error) => runtimeErrors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        runtimeErrors.push(message.text());
+      }
+    });
+
+    await page.goto("/");
+    expect(mindMapRequests).toHaveLength(0);
+
+    await page.goto(`/#/workspace/${JOB_ID}`);
+    await expect(page.getByRole("heading", { name: "Three hour conference keynote" })).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(mindMapRequests).toHaveLength(0);
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Three hour conference keynote" })).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(mindMapRequests).toHaveLength(0);
+
+    const mapSvg = page.getByRole("img", { name: "Mind map of the research report" });
+    const mapElement = await mapSvg.elementHandle();
+    const mapChunkRequest = page.waitForRequest(
+      (request) => request.resourceType() === "script" && request.url().includes("MindMap-"),
+    );
+    await page.getByRole("tab", { name: /Map/ }).click();
+    await mapChunkRequest;
+    await expect(mapSvg).toBeVisible();
+
+    await page.getByRole("tab", { name: /Evidence/ }).click();
+    await page.getByRole("tab", { name: /Map/ }).click();
+    await expect(mapSvg).toBeVisible();
+    expect(await mapElement?.evaluate((element) => element.isConnected)).toBe(true);
+    expect(mindMapRequests).toHaveLength(1);
+    expect(runtimeErrors).toEqual([]);
+    console.log(`MindMap requested on Map selection: ${mindMapRequests[0]}`);
+  });
+
+  test("keyboard shortcut loads the deferred MindMap", async ({ page }) => {
+    const mindMapRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "script" && request.url().includes("MindMap-")) {
+        mindMapRequests.push(request.url());
+      }
+    });
+
+    await page.goto(`/#/workspace/${JOB_ID}`);
+    await expect(page.getByRole("heading", { name: "Three hour conference keynote" })).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(mindMapRequests).toHaveLength(0);
+
+    const mapChunkRequest = page.waitForRequest(
+      (request) => request.resourceType() === "script" && request.url().includes("MindMap-"),
+    );
+    await page.keyboard.press("4");
+    await mapChunkRequest;
+    await expect(page.getByRole("img", { name: "Mind map of the research report" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Map/ })).toHaveAttribute("aria-selected", "true");
+    expect(mindMapRequests).toHaveLength(1);
+    console.log(`MindMap requested by keyboard shortcut: ${mindMapRequests[0]}`);
+  });
+
+  test("Map view action loads the deferred MindMap", async ({ page }) => {
+    const mindMapRequests: string[] = [];
+    page.on("request", (request) => {
+      if (request.resourceType() === "script" && request.url().includes("MindMap-")) {
+        mindMapRequests.push(request.url());
+      }
+    });
+
+    await page.goto(`/#/workspace/${JOB_ID}`);
+    await expect(page.getByRole("heading", { name: "Three hour conference keynote" })).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(mindMapRequests).toHaveLength(0);
+
+    const mapChunkRequest = page.waitForRequest(
+      (request) => request.resourceType() === "script" && request.url().includes("MindMap-"),
+    );
+    await page.getByRole("button", { name: "Map view" }).click();
+    await mapChunkRequest;
+    await expect(page.getByRole("img", { name: "Mind map of the research report" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Map/ })).toHaveAttribute("aria-selected", "true");
+    expect(mindMapRequests).toHaveLength(1);
+    console.log(`MindMap requested by Map view action: ${mindMapRequests[0]}`);
+  });
+
   test("2,000 Moments render virtualized and respond in under 100 ms", async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/#/workspace/${JOB_ID}`);
+    await expect(page.getByRole("heading", { name: "Three hour conference keynote" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.reload();
     await expect(page.getByRole("heading", { name: "Three hour conference keynote" })).toBeVisible({
       timeout: 30_000,
     });

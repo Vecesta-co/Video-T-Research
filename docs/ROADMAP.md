@@ -17,8 +17,8 @@ These are release-quality gaps, not missing features. None blocks the local
 | Two-hour pipeline soak with real models | Proves flat memory on a real workload, not a 60-second loop | 4 hours unattended | A 2-hour source and models |
 | CI green on Ubuntu/macOS/Windows × 3.11/3.12 | The matrix is committed but has never executed | 1 hour after first push | No remote |
 | Tag workflow dry run | Tests, build, release, optional PyPI, GHCR image with SBOM/provenance and a health smoke test are all written but have never executed | 2 hours | No remote and no credentials |
-| Mutation testing in CI (`mutmut` on moments + citation validator) | Stronger than line coverage for the two invariants that matter | 2 hours | CI job exists but has not run; native Windows unsupported and WSL has only the Docker distro |
-| arm64 container image | The release image is `linux/amd64` only; the speech extra has no verified arm64 build | 4 hours | No arm64 runner or Apple Silicon build tested |
+| Mutation testing in CI (`mutmut` on moments + citation validator) | Stronger than line coverage for the two invariants that matter. A local Docker run now scores 65.4% on the 538 mutants the selected tests reach; 1,575 synthesis mutants have no covering test in that selection | 2 hours | Expand the selected tests, then get the CI job to run |
+| arm64 container image | The release image is `linux/amd64`. A `linux/arm64` image now builds under QEMU and completes a fake-provider job; native arm64 inference is still unmeasured | 4 hours | No arm64 runner or Apple Silicon hardware |
 
 ## Correctness and hardening
 
@@ -68,3 +68,12 @@ These are release-quality gaps, not missing features. None blocks the local
 4. Verify the tag workflow end to end (tests, build, release, GHCR, provenance).
 5. Code-split the bundle and split the largest modules.
 6. Re-run the full audit, then tag a public release.
+# Current acceptance boundary (2026-12-12)
+
+Local v0.1.0 is assessed **READY WITH DOCUMENTED LIMITATIONS**. The current
+tree has 350 passing Python tests and a passing frontend build. Browser
+acceptance, fresh comprehensive dependency auditing, and GitHub CI/release
+execution remain unverified. Real-model accuracy/performance are not inferred
+from fake-provider results; live URL evidence remains tied to its recorded
+date and test context. The release workflow targets `linux/amd64`; no native
+ARM64 support is claimed. The MindMap chunk still triggers Vite's chunk warning.

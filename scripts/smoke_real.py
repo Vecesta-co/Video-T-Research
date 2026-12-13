@@ -7,7 +7,7 @@
 This is the check a user runs after installing Ollama and the profile models. It
 uses the real provider stack, not fakes, and answers one question:
 
-    Can this machine finish a report from samples/sample.mp4?
+    Can this machine finish a report from a speech video?
 
 Usage:
     uv run python scripts/smoke_real.py
@@ -37,6 +37,7 @@ from video_t_research.utils.paths import read_json
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_MEDIA = ROOT / "samples" / "sample.mp4"
+SPEECH_MEDIA = ROOT / "eval" / "videos" / "synthetic-talk.mp4"
 OK_STATUS = "PASS"
 FAIL = "FAIL"
 WARN = "WARN"
@@ -124,6 +125,18 @@ def _check_pipeline(checklist: Checklist, profile: Profile, media: Path) -> None
     checklist.ok("report parses", f"{len(report.chapters)} chapters")
     checklist.ok("script parses", f"{len(script.moments)} moments")
 
+    transcript_path = job_dir / "transcript.json"
+    if transcript_path.is_file():
+        transcript = read_json(transcript_path)
+        segments = transcript.get("segments") or []
+        if segments:
+            checklist.ok("speech transcript", f"{len(segments)} segment(s)")
+        else:
+            checklist.warn(
+                "speech transcript",
+                "no speech detected; pass --media with spoken audio",
+            )
+
     moments = script.moment_map()
     references: list[str] = []
     for claim in report.claims:
@@ -159,11 +172,12 @@ def main(argv: list[str] | None = None) -> int:
         default="auto",
         help="profile to check (default: auto)",
     )
+    default_media = SPEECH_MEDIA if SPEECH_MEDIA.is_file() else DEFAULT_MEDIA
     parser.add_argument(
         "--media",
         type=Path,
-        default=DEFAULT_MEDIA,
-        help="media file for the real pipeline run (default: samples/sample.mp4)",
+        default=default_media,
+        help=f"media file for the real pipeline run (default: {default_media.relative_to(ROOT)})",
     )
     parser.add_argument(
         "--skip-pipeline",

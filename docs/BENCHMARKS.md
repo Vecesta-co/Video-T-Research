@@ -103,10 +103,10 @@ Full method and matrix: [UX.md](UX.md).
 
 | Metric | Result |
 | --- | ---: |
-| Python suite | 345 passed, 1 skipped in 14.0 s |
-| Skip reason | optional `fpdf2` extra not installed |
+| Python suite | 350 passed in 29.36 s (Phase 4L current tree; existing PDF-enabled environment) |
+| Skips | none with the PDF extra; one PDF test skips without it |
 | 60-second soak | 3,033 iterations, 0.01 MB retained growth (limit 24 MB), pass |
-| Playwright suite | 14 passed in 2.5 min |
+| Playwright suite | Historical repository report: 14 passed; current-tree browser acceptance is unverified |
 | Web build | ~5 s; main chunk 1.42 MB, 448 KB gzip |
 | Fresh clone, README path only (`uv sync`, `npm ci`, `npm run build`, fake-provider run) | 7.2 s, 13 export files |
 
@@ -123,18 +123,84 @@ docker run --rm -e VTR_FAKE_PROVIDERS=1 -e VTR_OFFLINE=1 `
 | Metric | Result |
 | --- | ---: |
 | Cold build (base pulls, Debian ffmpeg, 249 npm packages, `stt` extra) | about 10 min |
+| Rebuild after adding `yt-dlp-ejs` and the `pdf` extra (cached base) | 398 s |
 | Warm rebuild with only metadata changed | 3.9 s |
-| Image content / on-disk with build cache | 561 MB / 2.31 GB |
+| Image on disk | 2.38 GB (`linux/amd64`) |
 | Container user | UID 10001 (`app`) |
 | Compose healthcheck | `healthy`; `/api/health` 200 |
 | In-container fake-provider job | 3.8 s, 13 export files |
+| In-container PDF export | 14 files total; `report.pdf` 1,742 bytes, `%PDF-` header |
 
 The image is `linux/amd64`. It is CPU-first; GPU access still requires the
 NVIDIA Container Toolkit and a service configured with a GPU.
 
-The skipped PDF test runs in CI where the `pdf` extra is installed. The main
-JavaScript chunk is above Vite's 500 KB warning; code splitting is tracked in
+The PDF test runs locally when the `pdf` extra is installed and in CI, which now
+installs `--extra pdf`. The main JavaScript chunk is above Vite's 500 KB warning;
+code splitting is tracked in [ROADMAP.md](ROADMAP.md).
+
+### 6. Live YouTube URL
+
+```powershell
+$env:VTR_FAKE_PROVIDERS = "1"
+$env:VTR_OFFLINE = "false"
+.venv\Scripts\video-t-research.exe run `
+  "https://www.youtube.com/watch?v=jNQXAC9IVRw" --profile lite --out $env:TEMP\vtr-live-url
+```
+
+| Metric | Result |
+| --- | ---: |
+| Download | 474,478 bytes, 19.021 s, 320×240, AV1/Opus |
+| Full pipeline (fake providers) | exit 0 in 28.8 s |
+| Exports | 13 files |
+
+This proves yt-dlp, the JavaScript runtime, and `yt-dlp-ejs` work together on a
+live YouTube URL. The transcript came from the deterministic fake provider, so it
+is not an accuracy measurement.
+
+### 7. Mutation testing (moments + citation validator)
+
+```bash
+docker run --rm -v "$PWD:/work" -w /work python:3.11-slim bash -lc \
+  "pip install uv==0.13.7 && uv sync --all-groups --frozen && \
+   uv run mutmut run --max-children 2 && uv run mutmut results --all true"
+```
+
+| Metric | Result |
+| --- | ---: |
+| Mutants generated (`moments.py`, `synthesis.py`) | 2,113 |
+| Killed | 352 |
+| Survived | 186 |
+| No covering test in the selected suite | 1,575 |
+| Killed / checked | 65.4% (352 / 538) |
+| Killed / generated | 16.7% (352 / 2,113) |
+| Throughput | 0.99 mutations/s |
+
+The selected tests are `test_moments.py`, `test_synthesis_validation.py`, and
+`test_hypothesis_properties.py`. They exercise every Moment path and the report
+validator, but not most of the `synthesis.py` helpers (`_assemble`,
+`_chapter_content`, `_extractive_chapter`), which account for the 1,575
+"no tests" mutants. The 65.4% score applies only to the 538 mutants those tests
+reach; it is not a whole-codebase score. Expanding the selection is tracked in
 [ROADMAP.md](ROADMAP.md).
+
+### 8. arm64 image (emulated)
+
+```powershell
+docker buildx build --platform linux/arm64 --load -t video-t-research:arm64 .
+docker run --rm --platform linux/arm64 video-t-research:arm64 --version
+```
+
+| Metric | Result |
+| --- | ---: |
+| Build | 641.9 s, `linux/arm64` |
+| Image | `sha256:e9c80c14e166…`, 1.98 GB |
+| Runtime imports | `platform.machine() == "aarch64"`, `yt_dlp_ejs`, `faster_whisper` |
+| `--version` | `Video-T-Research 0.1.0` |
+| Fake-provider job | exit 0, 65.8 s, 13 export files |
+
+This build ran under QEMU emulation on an x86 host. It proves the arm64 image
+builds and imports its native wheels, not that inference on Apple Silicon or an
+arm64 server has acceptable latency.
 
 ## What was not measured
 
@@ -145,13 +211,13 @@ release.
 | Requirement | Status | Why | How to run it |
 | --- | --- | --- | --- |
 | 2-minute speech + slides, Standard profile, real report | **Not run** | Ollama is not installed and no local models exist | `vtr models pull --profile standard` then `python scripts/smoke_real.py` |
-| Real YouTube URL ingest end to end | **Partial** | yt-dlp and Node exist; `yt-dlp-ejs` is missing and no real video was downloaded in this pass | `uv pip install yt-dlp-ejs`, then submit a URL |
+| Real YouTube URL ingest end to end | **PASS (fake providers)** | Downloaded a 19.021 s video (474,478 bytes) and completed the full pipeline in 28.8 s | `uv run vtr run <url> --out …` |
 | Local ↔ cloud slot switching | **Not run** | No cloud key is set | Add a key in Settings, switch one slot, run the smoke script |
 | Gemini / OpenAI / NVIDIA quality | **Not run** | No keys present | Set the key + model name; no code change is needed |
 | DeepSeek reasoning-only quality | **Not run** | No key present; vision/speech are intentionally unsupported | Set keys for vision/speech elsewhere, reasoning to DeepSeek |
 | 2-hour pipeline, flat memory | **Not run** | No 2-hour source video; only the 60-second soak and 3-hour UI mock exist | `python scripts/soak.py --seconds 7200` with the real job |
 | Peak system RAM / VRAM during real inference | **Not run** | Ollama is absent and `nvidia-smi` reports no GPU | `scripts/smoke_real.py` samples process memory |
-| PDF export | **Skipped locally** | `fpdf2` not installed | `uv sync --extra pdf` then `vtr export --format pdf` |
+| PDF export | **PASS** | `report.pdf` written locally (1,752 bytes, `%PDF-` header) with `--extra pdf` | `uv sync --extra pdf` then `vtr export <job> --format pdf` |
 
 The smoke script records wall time and peak process memory for each real run and
 writes JSON next to the report. Add rows to this file when those runs exist.

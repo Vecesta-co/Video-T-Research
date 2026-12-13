@@ -49,7 +49,7 @@ personal paths first.
 | Symptom | Fix |
 | --- | --- |
 | `No supported JavaScript runtime` | Install Deno (recommended): `winget install DenoLand.Deno`, `brew install deno`, or see deno.com; Node also works. |
-| `yt-dlp-ejs` warning | `uv pip install yt-dlp-ejs`. |
+| `yt-dlp-ejs` warning | It is a core dependency; run `uv sync`. If you use a wheel install, `uv pip install yt-dlp-ejs`. |
 | `Sign in to confirm you're not a bot` | Opt in to browser cookies (`VTR_YT_DLP_COOKIES_FROM_BROWSER=firefox`) or download the file and upload it. |
 | `403`, `410`, or extractor error | Update yt-dlp (`uv pip install -U yt-dlp`); if it still fails, download manually and upload. |
 | Private, paywalled, DRM, or region-locked page | Not supported. Download a file you have the right to use and upload it. |

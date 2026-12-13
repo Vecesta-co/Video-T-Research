@@ -67,6 +67,7 @@ def describe_script(
     progress: ProgressCallback | None = None,
     skip_existing: bool = True,
     max_attempts: int = 2,
+    batch_images: int | None = None,
     on_update: Callable[[VideoScript], None] | None = None,
 ) -> VisionResult:
     """Describe every Moment that has frames, tolerating per-Moment failures."""
@@ -98,6 +99,7 @@ def describe_script(
                 prompt,
                 schema,
                 max_attempts=max_attempts,
+                batch_images=batch_images,
             )
         except ProviderError as exc:
             result.failed += 1
@@ -119,8 +121,9 @@ def describe_moment(
     schema: dict[str, Any],
     *,
     max_attempts: int = 2,
+    batch_images: int | None = None,
 ) -> MomentVision:
-    """Describe one Moment with retries and a one-by-one fallback."""
+    """Describe one Moment with retries, optional batching, and a one-by-one fallback."""
     if not image_paths:
         raise ProviderError("Vision request contained no images.")
     context_prompt = (
@@ -132,6 +135,40 @@ def describe_moment(
         context_prompt += "\n" + untrusted_block("transcript", moment.transcript[:800])
 
     images = [_load_image(path) for path in image_paths]
+    limit = batch_images if batch_images and batch_images > 0 else len(images)
+    batches = [images[index : index + limit] for index in range(0, len(images), limit)]
+    if len(batches) == 1:
+        return _describe_batch(provider, batches[0], context_prompt, schema, max_attempts)
+
+    parts: list[MomentVision] = []
+    last_error: Exception | None = None
+    for index, batch in enumerate(batches, start=1):
+        try:
+            parts.append(
+                _describe_batch(
+                    provider,
+                    batch,
+                    f"{context_prompt}\nFrame batch {index} of {len(batches)}.",
+                    schema,
+                    max_attempts,
+                )
+            )
+        except ProviderError as exc:
+            last_error = exc
+    if parts:
+        return _merge(parts)
+    raise ProviderError(
+        f"Vision provider failed on every frame batch after {max_attempts} attempts: {last_error}"
+    )
+
+
+def _describe_batch(
+    provider: VisionProvider,
+    images: list[ImageInput],
+    context_prompt: str,
+    schema: dict[str, Any],
+    max_attempts: int,
+) -> MomentVision:
     multi = bool(getattr(provider, "supports_multi_image", False)) and len(images) > 1
     if multi:
         last_error: Exception | None = None

@@ -37,7 +37,7 @@ COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
 COPY src ./src
 COPY --from=web /web/dist ./src/video_t_research/webdist
 
-RUN uv sync --frozen --no-dev --no-editable --extra stt
+RUN uv sync --frozen --no-dev --no-editable --extra stt --extra pdf
 
 ENV PATH="/app/.venv/bin:${PATH}"
 

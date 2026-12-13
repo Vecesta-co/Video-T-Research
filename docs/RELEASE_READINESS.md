@@ -1,7 +1,8 @@
 # Release readiness
 
-**Verdict: NOT READY for a public 1.0 announcement. READY as a local v0.1.0 code
-drop.**
+**Verdict: READY WITH DOCUMENTED LIMITATIONS for local v0.1.0 use; NOT READY for
+a public 1.0 announcement.** This is not browser acceptance or end-to-end release
+workflow verification.
 
 The code, tests, docs, audit, and distribution build pass on the maintainer's
 machine. Three release requirements cannot be demonstrated here: real-model
@@ -23,22 +24,21 @@ explicit **not run**.
 
 | Gate | Result | Evidence |
 | --- | --- | --- |
-| Python test suite | **345 passed, 1 skipped** in 14.0 s | `.venv\Scripts\python.exe -m pytest -q` |
-| Skip reason | optional `fpdf2` extra not installed | `tests/unit/test_export.py:284` |
+| Python test suite | **350 passed, 0 failed, 0 skipped** in 29.36 s (Phase 4L current tree) | `artifacts/phase4l/pytest-full.log` |
+| Skips | none with `--extra pdf`; one PDF test skips without it | `tests/unit/test_export.py:282` |
 | Random order | 5/5 green with seeds 111–555 | [TESTING.md](TESTING.md) |
 | Ruff | clean | `ruff check src tests scripts eval` |
 | Ruff format | 103 files formatted | `ruff format --check src tests scripts eval` |
 | Mypy | 53 source files, no issues | `mypy src` |
 | Targeted coverage | 84% | [TESTING.md](TESTING.md) |
 | Web typecheck + build | pass, 1.42 MB main chunk (448 KB gzip) | `npm --prefix web run build` |
-| Playwright | **14 passed** in ~2.5 min | `cd web; npx playwright test` |
+| Playwright | Historical repository report: 14 passed; **current-tree browser acceptance unverified** | Phase 4C–4K did not produce a successful browser acceptance run; Phase 4L did not attempt one |
 | axe WCAG 2.2 AA | 0 violations, 30 screen/viewport/theme combinations | `web/e2e/quality.spec.ts` |
 | External browser requests | 0 | `web/e2e/quality.spec.ts` |
 | 2,000-Moment interactions | all < 100 ms steady state | [UX.md](UX.md) |
 | 60-second soak | 3,033 iterations, 0.01 MB growth, pass | `scripts/soak.py --seconds 60` |
 | Synthetic quality gate | citation validity 1.000, coverage 1.000 | `eval/results/synthetic.json` |
-| Python dependency audit | 0 known CVEs | `docs/audit/pip-audit.json` |
-| npm dependency audit | 0 known CVEs | `docs/audit/trivy.json` |
+| Dependency audit | Historical reports only; current modified dependency state has no fresh comprehensive audit | `docs/audit/` |
 | Secret scan (history) | 0 leaks after one false-positive ignore | `docs/audit/gitleaks.json` |
 | Action pinning | 12 actions on 40-character SHAs with version comments | `tests/unit/test_workflows.py` |
 | URL DNS pinning | direct downloads connect to the checked IP | `tests/unit/test_netguard.py` |
@@ -48,14 +48,17 @@ explicit **not run**.
 | Bandit / Semgrep | 0 high, 0 true-positive medium | `docs/audit/bandit.json`, `docs/audit/semgrep.json` |
 | npm production licences | 118 packages, all permissive | `docs/audit/npm-licenses.json` |
 | `docker compose config` | valid | `docker compose config --quiet` → exit 0 |
-| Wheel | 2.42 MB, UI and favicon bundled | `dist/video_t_research-0.1.0-py3-none-any.whl` |
-| Sdist | 13.13 MB, includes the bundled UI and docs | `dist/video_t_research-0.1.0.tar.gz` |
+| Wheel | 2.53 MB, UI and favicon bundled | `dist/video_t_research-0.1.0-py3-none-any.whl` |
+| Sdist | 13.77 MB, includes the bundled UI and docs | `dist/video_t_research-0.1.0.tar.gz` |
 | Clean wheel install | pass | `uv venv` + `uv pip install` in `%TEMP%\opencode\vtr-release-venv` |
 | Installed `video-t-research serve` | HTTP 200, `/api/health` = `ok` 0.1.0, UI served | curl-equivalent from PowerShell |
 | Installed full job | exit 0, 13 export files | `video-t-research run samples\sample.mp4 --out …` |
-| Docker image | built `linux/amd64`, content 561 MB, UID 10001 | `docker build -t video-t-research:dev .` |
+| Docker image | built `linux/amd64`, 2.38 GB on disk, UID 10001 | `docker build -t video-t-research:dev .` |
 | Docker compose | `/api/health` 200, healthcheck `healthy`, UI 200 | `docker compose up -d` |
 | Docker job | exit 0, 13 export files in 3.8 s | `docker run … video-t-research:dev run …` |
+| Docker PDF | `report.pdf` (1,742 bytes) with a `%PDF-` header | `vtr export <job> --format pdf` in the container |
+| arm64 image | Historical QEMU/emulated build evidence only; no native ARM64 release support is claimed | Historical benchmark context; release workflow targets `linux/amd64` |
+| Mutation run | 352 killed, 186 survived, 1,575 no-test mutants | `mutmut` in `python:3.11-slim` |
 
 ### Clean-install transcript
 
@@ -86,7 +89,7 @@ guards it.
 | # | Requirement | Status | Evidence / reason |
 | ---: | --- | --- | --- |
 | 1 | 2-minute speech + slides, Standard profile, real report | **NOT RUN** | Ollama and models are absent. The synthetic fixture runs with fake providers only. |
-| 2 | Public URL ingest | **PARTIAL** | Direct media and yt-dlp paths are unit-tested; yt-dlp 2026.10.26 is installed. No live YouTube download was completed after the runtime work, and `yt-dlp-ejs` is absent. |
+| 2 | Public URL ingest | **PASS (fake providers)** | Live YouTube download: 19.021 s, 474,478 bytes, 13 exports in 28.8 s. `yt-dlp-ejs` is installed and detected. |
 | 3 | Kill/resume without repeating stages | **PASS** | `tests/unit/test_failure_injection.py::test_killed_stage_keeps_artifacts_and_resumes` |
 | 4 | Offline blocks non-loopback | **PASS** | `tests/unit/test_netguard.py`, `tests/unit/test_security.py`; browser network log has zero external requests |
 | 5 | Claims/quotes valid and verbatim | **PASS** | `synthesis.validate_report`, unit + Hypothesis tests, synthetic citation validity 1.000 |

@@ -914,35 +914,38 @@ def _export_pdf(
     pdf.set_auto_page_break(auto=True, margin=18)
     pdf.set_margins(18, 18, 18)
     pdf.add_page()
+
+    def paragraph(height: float, text: str) -> None:
+        # fpdf2 leaves the cursor at the right edge after multi_cell; reset it to
+        # the left margin or the next zero-width cell has no room to render.
+        pdf.multi_cell(0, height, _pdf_text(text), new_x="LMARGIN", new_y="NEXT")
+
     pdf.set_font("Helvetica", "B", 20)
-    pdf.multi_cell(0, 9, _pdf_text(report.title))
+    paragraph(9, report.title)
     pdf.set_font("Helvetica", "", 11)
-    pdf.multi_cell(0, 6, _pdf_text(report.tldr))
+    paragraph(6, report.tldr)
     pdf.ln(2)
     pdf.set_font("Helvetica", "B", 13)
     pdf.cell(0, 8, "Executive summary", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 10)
-    pdf.multi_cell(0, 5, _pdf_text(report.executive_summary))
+    paragraph(5, report.executive_summary)
     pdf.ln(2)
 
     for chapter in report.chapters:
         pdf.set_font("Helvetica", "B", 12)
-        pdf.multi_cell(
-            0,
+        paragraph(
             7,
-            _pdf_text(
-                f"{chapter.title} ({format_timestamp(chapter.t_start)} - "
-                f"{format_timestamp(chapter.t_end)})"
-            ),
+            f"{chapter.title} ({format_timestamp(chapter.t_start)} - "
+            f"{format_timestamp(chapter.t_end)})",
         )
         pdf.set_font("Helvetica", "", 10)
-        pdf.multi_cell(0, 5, _pdf_text(chapter.summary))
+        paragraph(5, chapter.summary)
         for point in chapter.key_points:
-            pdf.multi_cell(0, 5, _pdf_text(f"- {point}"))
+            paragraph(5, f"- {point}")
         for quoted in chapter.quotes:
             moment = script.find_moment(quoted.moment_id)
             stamp = format_timestamp(moment.t_start) if moment else "?"
-            pdf.multi_cell(0, 5, _pdf_text(f'"{quoted.text}" [{stamp}]'))
+            paragraph(5, f'"{quoted.text}" [{stamp}]')
         pdf.ln(2)
 
     if report.claims:
@@ -955,7 +958,7 @@ def _export_pdf(
                 for moment_id in claim.moment_ids
                 if (moment := script.find_moment(moment_id)) is not None
             )
-            pdf.multi_cell(0, 5, _pdf_text(f"- {claim.text} [{stamps}]"))
+            paragraph(5, f"- {claim.text} [{stamps}]")
     path = output_dir / "report.pdf"
     try:
         pdf.output(str(path))
