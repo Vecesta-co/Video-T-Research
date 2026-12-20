@@ -5,7 +5,7 @@
 # Two-stage image: build the Vite app, then install the Python package with the
 # bundled UI. Model weights and runtime data stay outside the image.
 
-FROM node:22-slim AS web
+FROM node:25-slim AS web
 
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
